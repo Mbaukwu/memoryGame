@@ -3,6 +3,34 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Saria';
+  src: url('./assets/fonts/static/Saira-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'SariaBold';
+  src: url('./assets/fonts/static/Saira-Bold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}@font-face {
+  font-family: 'MontserratMed';
+  src: url('./assets/fonts/static/Montserrat-Medium.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}@font-face {
+  font-family: 'MontserratReg';
+  src: url('./assets/fonts/static/Montserrat-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}@font-face {
+  font-family: 'MontserratBold';
+  src: url('./assets/fonts/static/Montserrat-Bold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -18,7 +46,29 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+@layer components {
+  .difficulty-card {
+    @apply py-3 px-4 text-center rounded-xl transition-all
+      bg-white/5 border border-purple-900/20
+      
+      hover:scale-[1.04] shadow-inner backdrop-blur;
+  }
 
+  .difficulty-easy {
+    @apply bg-gradient-to-r from-green-900/30 to-green-600/30
+      border-green-400  shadow-green-500/20 scale-105 ;
+  }
+
+  .difficulty-medium {
+    @apply bg-gradient-to-r from-yellow-700/30 to-yellow-600/30
+      border-yellow-400 shadow-yellow-500/20 scale-105;
+  }
+
+  .difficulty-hard {
+    @apply bg-gradient-to-r from-red-600/30 to-red-700/30
+      border-red-500 shadow-red-500/20 scale-105;
+  }
+}
 
 @media (prefers-color-scheme: light) {
   :root {

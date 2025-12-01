@@ -1,22 +1,16 @@
-
-import './App.css'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
+import { GamePage } from './pages/GamePage';
 
 function App() {
- 
-
   return (
-    <>
-     
-    <div className="min-h-screen bg-gradient-to-br from-blue-500 to-purple-600">
-      <h1 className="text-6xl font-bold text-center py-8 text-white">
-        Pokémon Memory Game 🎮
-      </h1>
-      <p className="text-center text-white text-xl">
-        Tailwind is working! ✅
-      </p>
-    </div>
-    </>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/game" element={<GamePage />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

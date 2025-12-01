@@ -12,7 +12,7 @@ export interface ICard{
 }
 export type Difficulty = "easy" | "medium" | "hard";
 
-export type GameStatue = 'setup' | 'playing' | 'won' | 'lost';
+export type GameStatus = 'setup' | 'playing' | 'won' | 'lost';
 
 export interface IDifficultyConfig{
     pairs: number;
@@ -22,4 +22,5 @@ export interface IDifficultyConfig{
 export interface PlayerInfo{
     name: string;
     difficulty: Difficulty;
+    soundEnabled: boolean
 }
