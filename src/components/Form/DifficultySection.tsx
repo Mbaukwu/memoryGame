@@ -1,7 +1,7 @@
 
-
 import {type  UseFormRegister, type FieldErrors } from "react-hook-form";
-import { type PlayerInfo } from "../../types/gameType"; // wherever your form type is
+import { type PlayerInfo } from "../../types/gameType";
+import {DIFFICULTY_SETTINGS } from "../../constants/gameConstants"
 
 interface DifficultySectionProps {
   register: UseFormRegister<PlayerInfo>;
@@ -45,7 +45,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             </div>
                            
                             <div className="flex flex-col">
-                              <span className="text-[11px] text-white/60">24 cards</span>
+                              <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.easy.pairs * 2} cards</span>
 
                                 
                             </div>
@@ -61,7 +61,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                                 disabled={isLoading}
                                 className="peer sr-only"
                             />
-                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-yellow-500 hover:bg-yellow-700/10 transition-all peer-checked:bg-yellow-700">
+                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-yellow-500/5 border border-yellow-500  hover:border-yellow-700 hover:bg-yellow-700/20 transition-all peer-checked:bg-yellow-700">
                                 
 
                             <img src="../src/assets/images/14.svg" className="w-10 h-10" />
@@ -71,7 +71,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             </div>
                            
                             <div className="flex flex-col">
-                              <span className="text-[11px] text-white/60">40 cards</span>
+                              <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.medium.pairs * 2} cards</span>
 
                                 
                             </div>
@@ -96,7 +96,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
 
                            <div className="flex flex-col">
                                 
-                                <span className="text-[11px] text-white/60">60 cards</span>
+                                <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.hard.pairs * 2}  cards</span>
                             </div></div>
 
                            
@@ -111,7 +111,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="difficulty-card peer-checked:difficulty-easy hover:border-green-500 hover:bg-green-700/10 ">
                                 <img src="../src/assets/images/16.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Easy</div>
-                                <div className="text-[10px] text-white/60">24 cards</div>
+                                <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.easy.pairs * 2}  cards</div>
                             </div>
                         </label>
 
@@ -120,7 +120,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="difficulty-card peer-checked:difficulty-medium hover:border-yellow-500 hover:bg-yellow-700/10 ">
                                 <img src="../src/assets/images/14.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Medium</div>
-                                <div className="text-[10px] text-white/60">40 cards</div>
+                                <div className="text-[10px] text-white/60" >{DIFFICULTY_SETTINGS.medium.pairs * 2}  cards</div>
                             </div>
                         </label>
 
@@ -129,7 +129,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="difficulty-card peer-checked:difficulty-hard hover:border-red-500 hover:bg-red-700/10  ">
                                 <img src="../src/assets/images/pokemon-p2-87.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Hard</div>
-                                <div className="text-[10px] text-white/60">60 cards</div>
+                                <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.hard.pairs * 2} cards</div>
                             </div>
                         </label>
                     </div>

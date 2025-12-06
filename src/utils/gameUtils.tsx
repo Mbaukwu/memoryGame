@@ -8,16 +8,18 @@ export const createGameCards = (pokemonList: IPokemon[]): ICard[] => {
 
     pokemonList.forEach((pokemon) => {
         gameCards.push({
-           id: `${pokemon.id}-a`,
+          id: `${pokemon.id}-a`,
+          
             pokemonId: pokemon.id,
-        sprite: pokemon.sprite,
+        pokemon: pokemon,
         isFlipped: false,
         isMatched: false  
         },
       {
         id: `${pokemon.id}-b`,
+       
         pokemonId: pokemon.id,
-       sprite: pokemon.sprite,
+      pokemon: pokemon,
         isFlipped: false,
         isMatched: false
       })

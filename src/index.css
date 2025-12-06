@@ -69,7 +69,29 @@
       border-red-500 shadow-red-500/20 scale-105;
   }
 }
+ /* 3D Card Flip Styles */
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
 
+.backface-hidden {
+  backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* shake */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shake 0.3s ease-in-out;
+}
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
