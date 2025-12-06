@@ -15,6 +15,7 @@ export const PlayerForm = memo(() => {
   const isLoading = useGameStore((state) => state.isLoading);
 const playerName = useGameStore((state) => state.playerName);
   const navigate = useNavigate();
+  // integrating rhf and the validator
   const {
     register,
     handleSubmit,
