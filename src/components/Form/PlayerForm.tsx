@@ -134,7 +134,7 @@ export const PlayerForm = memo(() => {
                 ) : (
                   <span className="flex items-center justify-center gap-2 drop-shadow-lg">
                     <span>Start Adventure</span>
-                    <span className="w-10 ">
+                    <span className="w-8 ">
                       <img src="/images/pokemon-p2-14.svg" alt="" />
                     </span>
                   </span>
@@ -152,7 +152,7 @@ export const PlayerForm = memo(() => {
                 disabled={isLoading}
                 className="text-[#D4742a] hover:text-[#c7732a] underline text-sm font-medium hover:underline-offset-2 transition-colors cursor-pointer bg-transparent border-none p-0"
               >
-                📖 Game Instructions
+                📖 How To Play
             </button>
              <p className="text-center text-sm text-gray-500 mt-6">Match all pairs before time runs out! ⏱️</p>
             </div>
