@@ -64,7 +64,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-yellow-500/5 border border-yellow-500  hover:border-yellow-700 hover:bg-yellow-700/20 transition-all peer-checked:bg-yellow-700">
                                 
 
-                            <img src="/images/14.svg" className="w-10 h-10" />
+                            <img src="/images/pokemon-p2-14.svg" className="w-10 h-10" />
  <div className="flex flex-col">
                                 <span className="text-white font-bold text-sm">Medium</span>
                                 
@@ -118,7 +118,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                         <label className="relative cursor-pointer group">
                             <input type="radio" value="medium" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
                             <div className="difficulty-card peer-checked:difficulty-medium hover:border-yellow-500 hover:bg-yellow-700/10 ">
-                                <img src="/images/14.svg" className="w-16 h-16 mx-auto mb-2" />
+                                <img src="/images/pokemon-p2-14.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Medium</div>
                                 <div className="text-[10px] text-white/60" >{DIFFICULTY_SETTINGS.medium.pairs * 2}  cards</div>
                             </div>
