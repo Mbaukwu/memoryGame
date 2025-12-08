@@ -19,7 +19,7 @@ export const PlayerForm = memo(() => {
   const {
     register,
     handleSubmit,
-    reset,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<IPlayerInfo>({
     defaultValues: {
@@ -31,14 +31,14 @@ export const PlayerForm = memo(() => {
   });
 
   // on reset function
-  useEffect(() => {
-    if (playerName) {
-      reset((prev) => ({
-        ...prev,
-        name: playerName,
-      }));
-    }
-  }, [playerName, reset]);
+  // useEffect(() => {
+  //   if (playerName) {
+  //     reset((prev) => ({
+  //       ...prev,
+  //       name: playerName,
+  //     }));
+  //   }
+  // }, [playerName, reset]);
   //
   const handleGameStart = useCallback(
     async (data: IPlayerInfo) => {
@@ -46,6 +46,7 @@ export const PlayerForm = memo(() => {
         setPlayerInfo(data);
         await startGame();
         navigate("/game");
+        //  resetField("name");
       } catch (error) {
         console.error("Failed to start game:", error);
       }
@@ -79,6 +80,8 @@ export const PlayerForm = memo(() => {
                 id="name"
                 type="text"
                 {...register("name")}
+
+             
                 disabled={isLoading}
                 placeholder="Enter your name"
                 className="w-full px-5 py-2 bg-transparent border-2 border-purple-900/30 rounded-[10px] focus:outline-none focus:border-[#7e4214] transition-all disabled:opacity-50 disabled:cursor-not-allowed text-purple-700 text-sm placeholder:text-white/20 shadow-xl font-montserratReg"

@@ -19,6 +19,7 @@ export const GamePage = memo(() => {
    // Prevents recreation on every render
   const memoizedStartGame = useCallback(() => {
     startGame();
+    
   }, [startGame]);
 
    //  Initialize game on mount
