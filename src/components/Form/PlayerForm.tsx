@@ -7,7 +7,7 @@ import { DifficultySection } from "./DifficultySection";
 // import { SoundSection } from "./SoundSection";
 import { useNavigate } from "react-router-dom";
 import { memo, useCallback } from "react";
-
+import formLogo from "../src/assets/images/49.svg"
 export const PlayerForm = memo(() => {
   // store selectors
   const setPlayerInfo = useGameStore((state) => state.setPlayerInfo);
@@ -36,6 +36,7 @@ export const PlayerForm = memo(() => {
   //     reset((prev) => ({
   //       ...prev,
   //       name: playerName,
+
   //     }));
   //   }
   // }, [playerName, reset]);
@@ -61,7 +62,7 @@ export const PlayerForm = memo(() => {
           {/* Header */}
           <div className="text-center mb-8 font-sariaReg">
             <div className="flex justify-center">
-              <img src="../src/assets/images/49.svg" className="w-[130px]" alt="Logo" />
+              <img src={formLogo} className="w-[130px]" alt="Logo" />
             </div>
             <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-[#c7732a] to-purple-900 bg-clip-text text-transparent mb-3 font-sariaBold">
               Memory Monsters
