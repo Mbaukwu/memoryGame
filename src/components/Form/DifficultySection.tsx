@@ -2,9 +2,9 @@
 import {type  UseFormRegister, type FieldErrors } from "react-hook-form";
 import { type IPlayerInfo } from "../../types/gameType";
 import {DIFFICULTY_SETTINGS } from "../../constants/gameConstants"
-import easyImg from "../src/assets/images/16.svg"
-import medImg from "../src/assets/images/14.svg" 
-import hardImg from "../src/assets/images/pokemon-p2-87.svg" 
+import easyImg from "../../src/assets/images/16.svg"
+import medImg from "../../src/assets/images/14.svg" 
+import hardImg from "../../src/assets/images/pokemon-p2-87.svg" 
 interface DifficultySectionProps {
   register: UseFormRegister<IPlayerInfo>;
   errors: FieldErrors<IPlayerInfo>;
