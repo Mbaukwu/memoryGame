@@ -2,9 +2,7 @@
 import {type  UseFormRegister, type FieldErrors } from "react-hook-form";
 import { type IPlayerInfo } from "../../types/gameType";
 import {DIFFICULTY_SETTINGS } from "../../constants/gameConstants"
-import easyImg from "../../src/assets/images/16.svg"
-import medImg from "../../src/assets/images/14.svg" 
-import hardImg from "../../src/assets/images/pokemon-p2-87.svg" 
+
 interface DifficultySectionProps {
   register: UseFormRegister<IPlayerInfo>;
   errors: FieldErrors<IPlayerInfo>;
@@ -39,7 +37,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-green-900 hover:bg-green-700/0 transition-all peer-checked:bg-green-800">
                                
 
-                            <img src={easyImg} className="w-10 h-10" />
+                            <img src="/images/16.svg" className="w-10 h-10" />
 
                             <div className="flex flex-col">
                                 <span className="text-white font-bold text-sm">Easy</span>
@@ -66,7 +64,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                             <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-yellow-500/5 border border-yellow-500  hover:border-yellow-700 hover:bg-yellow-700/20 transition-all peer-checked:bg-yellow-700">
                                 
 
-                            <img src={medImg} className="w-10 h-10" />
+                            <img src="/images/14.svg" className="w-10 h-10" />
  <div className="flex flex-col">
                                 <span className="text-white font-bold text-sm">Medium</span>
                                 
@@ -89,7 +87,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                                 disabled={isLoading}
                                 className="peer sr-only"
                             />
-                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-red-900 hover:bg-red-700/10 transition-all peer-checked:bg-red-900"> <img src={hardImg} className="w-10 h-10" />
+                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-red-900 hover:bg-red-700/10 transition-all peer-checked:bg-red-900"> <img src="/images/pokemon-p2-87.svg"className="w-10 h-10" />
 
                             <div className="flex flex-col">
                                 <span className="text-white font-bold text-sm">Hard</span>
@@ -111,7 +109,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                         <label className="relative cursor-pointer group   ">
                             <input type="radio" value="easy" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
                             <div className="difficulty-card peer-checked:difficulty-easy hover:border-green-500 hover:bg-green-700/10 ">
-                                <img src={easyImg} className="w-16 h-16 mx-auto mb-2" />
+                                <img src="/images/16.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Easy</div>
                                 <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.easy.pairs * 2}  cards</div>
                             </div>
@@ -120,7 +118,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                         <label className="relative cursor-pointer group">
                             <input type="radio" value="medium" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
                             <div className="difficulty-card peer-checked:difficulty-medium hover:border-yellow-500 hover:bg-yellow-700/10 ">
-                                <img src={medImg} className="w-16 h-16 mx-auto mb-2" />
+                                <img src="/images/14.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Medium</div>
                                 <div className="text-[10px] text-white/60" >{DIFFICULTY_SETTINGS.medium.pairs * 2}  cards</div>
                             </div>
@@ -129,7 +127,7 @@ export const DifficultySection = ({register,errors,isLoading}: DifficultySection
                         <label className="relative cursor-pointer group">
                             <input type="radio" value="hard" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
                             <div className="difficulty-card peer-checked:difficulty-hard hover:border-red-500 hover:bg-red-700/10  ">
-                                <img src={hardImg} className="w-16 h-16 mx-auto mb-2" />
+                                <img src="/images/pokemon-p2-87.svg" className="w-16 h-16 mx-auto mb-2" />
                                 <div className="font-bold text-white text-sm drop-shadow">Hard</div>
                                 <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.hard.pairs * 2} cards</div>
                             </div>
