@@ -6,20 +6,20 @@ import { type IPlayerInfo } from "../../types/gameType";
 import { DifficultySection } from "./DifficultySection";
 // import { SoundSection } from "./SoundSection";
 import { useNavigate } from "react-router-dom";
-import { memo, useCallback, useEffect } from "react";
+import { memo, useCallback } from "react";
 
 export const PlayerForm = memo(() => {
   // store selectors
   const setPlayerInfo = useGameStore((state) => state.setPlayerInfo);
   const startGame = useGameStore((state) => state.startGame);
   const isLoading = useGameStore((state) => state.isLoading);
-  const playerName = useGameStore((state) => state.playerName);
+  // const playerName = useGameStore((state) => state.playerName);
   const navigate = useNavigate();
   // integrating rhf and the validator
   const {
     register,
     handleSubmit,
-    resetField,
+    // resetField,
     formState: { errors, isSubmitting },
   } = useForm<IPlayerInfo>({
     defaultValues: {
