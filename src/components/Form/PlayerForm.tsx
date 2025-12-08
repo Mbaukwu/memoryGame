@@ -2,18 +2,18 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { formSchema } from "../../constants/formValidator";
 import { useGameStore } from "../../stores/gameStore";
-import { type PlayerInfo } from "../../types/gameType";
+import { type IPlayerInfo } from "../../types/gameType";
 import { DifficultySection } from "./DifficultySection";
-import { SoundSection } from "./SoundSection";
+// import { SoundSection } from "./SoundSection";
 import { useNavigate } from "react-router-dom";
 import { memo, useCallback, useEffect } from "react";
 
 export const PlayerForm = memo(() => {
   // store selectors
-   const setPlayerInfo = useGameStore((state) => state.setPlayerInfo);
+  const setPlayerInfo = useGameStore((state) => state.setPlayerInfo);
   const startGame = useGameStore((state) => state.startGame);
   const isLoading = useGameStore((state) => state.isLoading);
-const playerName = useGameStore((state) => state.playerName);
+  const playerName = useGameStore((state) => state.playerName);
   const navigate = useNavigate();
   // integrating rhf and the validator
   const {
@@ -21,34 +21,37 @@ const playerName = useGameStore((state) => state.playerName);
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<PlayerInfo>({
+  } = useForm<IPlayerInfo>({
     defaultValues: {
       name: "",
       difficulty: "medium",
-      soundEnabled: true,
+      // soundEnabled: true,
     },
     resolver: yupResolver(formSchema),
   });
 
   // on reset function
-useEffect(() => {
+  useEffect(() => {
     if (playerName) {
       reset((prev) => ({
         ...prev,
         name: playerName,
       }));
     }
-}, [playerName, reset]);
-  // 
-   const handleGameStart = useCallback(async (data: PlayerInfo) => {
-    try {
-      setPlayerInfo(data);
-      await startGame();
-      navigate('/game');
-    } catch (error) {
-      console.error("Failed to start game:", error);
-    }
-  }, [setPlayerInfo, startGame, navigate]);
+  }, [playerName, reset]);
+  //
+  const handleGameStart = useCallback(
+    async (data: IPlayerInfo) => {
+      try {
+        setPlayerInfo(data);
+        await startGame();
+        navigate("/game");
+      } catch (error) {
+        console.error("Failed to start game:", error);
+      }
+    },
+    [setPlayerInfo, startGame, navigate]
+  );
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
@@ -94,11 +97,15 @@ useEffect(() => {
             {/* Difficulty Section */}
             <DifficultySection register={register} errors={errors} isLoading={isLoading} />
 
-            {/* Sound Section */}
-            <SoundSection register={register} />
+            {/* Sound Section
+            <SoundSection register={register} /> */}
 
+            {/*  */}
+        
+           
             {/* Submit Button */}
             <div className="w-full  text-center">
+              
               <button
                 type="submit"
                 disabled={isLoading || isSubmitting}
@@ -133,7 +140,19 @@ useEffect(() => {
           </form>
 
           {/* Footer Note */}
-          <p className="text-center text-sm text-gray-500 mt-6">Match all pairs before time runs out! ⏱️</p>
+          {/* How to Play Link */}
+            <div className="pt-2 text-center">
+              <button
+                type="button"
+                onClick={() => navigate('/instructions')}
+                disabled={isLoading}
+                className="text-[#D4742a] hover:text-[#c7732a] underline text-sm font-medium hover:underline-offset-2 transition-colors cursor-pointer bg-transparent border-none p-0"
+              >
+                📖 Game Instructions
+            </button>
+             <p className="text-center text-sm text-gray-500 mt-6">Match all pairs before time runs out! ⏱️</p>
+            </div>
+         
         </div>
       </div>
     </div>

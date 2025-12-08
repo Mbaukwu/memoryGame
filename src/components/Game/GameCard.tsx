@@ -1,13 +1,8 @@
 
 import { memo } from 'react';
-import { type ICard } from '../../types/gameType';
+import { type CardProps } from '../../types/gameType';
 import { BackTileImage } from '../UI/Backtile';
 
-interface CardProps {
-  card: ICard;
-  onClick: (cardId: string) => void;
-  isDisabled: boolean;
-}
 
 export const GameCard = memo(({ card, onClick, isDisabled }: CardProps) => {
   // 
@@ -36,6 +31,7 @@ export const GameCard = memo(({ card, onClick, isDisabled }: CardProps) => {
             ${card.isMatched ? "shadow-[0_0_15px_rgba(212,116,42,0.7)]" : ""}
             ${card.isFlipped || card.isMatched ? "rotate-y-180" : ""}
           `}
+
         >
           {/* back */}
           <div className="
@@ -45,7 +41,7 @@ export const GameCard = memo(({ card, onClick, isDisabled }: CardProps) => {
             border-4 border-white/20 shadow-xl 
             flex items-center justify-center
           ">
-            <BackTileImage className='' />
+            <BackTileImage  />
           </div>
 
           {/* Card Front*/}
@@ -73,4 +69,13 @@ export const GameCard = memo(({ card, onClick, isDisabled }: CardProps) => {
       </div>
     </div>
   );
+}, (prevProps, nextProps) => {
+  // Custom comparison: Only re-render if these specific values change
+  return (
+    prevProps.card.isFlipped === nextProps.card.isFlipped &&
+    prevProps.card.isMatched === nextProps.card.isMatched &&
+    prevProps.isDisabled === nextProps.isDisabled &&
+    prevProps.card.id === nextProps.card.id
+  );
 })
+GameCard.displayName = 'GameCard'

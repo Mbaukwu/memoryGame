@@ -31,3 +31,4 @@ export const MAX_POKEMON_ID = 150;
 //   win: '/sounds/win.mp3',
 //   lose: '/sounds/lose.mp3',
 // };
+ 

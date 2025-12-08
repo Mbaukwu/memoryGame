@@ -1,34 +1,11 @@
 import { create } from "zustand";
-import { type ICard, type Difficulty, type GameStatus, type PlayerInfo } from "../types/gameType";
+import { type IGameState } from "../types/gameType";
 import { DIFFICULTY_SETTINGS } from "../constants/gameConstants";
 import { getPokemon } from "../utils/getPokemon";
 import { createGameCards, shuffleCards } from "../utils/gameUtils";
-import {  loadPlayerName, savePlayerName } from "../utils/storageUtils";
-interface IGameState {
-  // player info
-  playerName: string;
-  difficulty: Difficulty;
+import { loadPlayerName,savePlayerName } from "../utils/storageUtils";
 
-  //  GameState
-  gameStatus: GameStatus;
-  cards: ICard[];
-  flippedCards: string[];
-  moves: number;
-  matches: number;
-  //timer
-  timer: number;
-  timeLimit: number;
 
-  //Loading
-  isLoading: boolean;
-
-  // Action functions
-  setPlayerInfo: (info: PlayerInfo) => void;
-  startGame: () => Promise<void>;
-  flipCard: (cardId: string) => void;
-  decrementTimer: () => void;
-  resetGame: () => void;
-}
 
 export const useGameStore = create<IGameState>((set, get) => ({
   // initial state values
@@ -59,14 +36,14 @@ export const useGameStore = create<IGameState>((set, get) => ({
   startGame: async () => {
     const { difficulty, timeLimit } = get();
     const { pairs } = DIFFICULTY_SETTINGS[difficulty];
-    
+
     set({ isLoading: true });
-    
+
     try {
       const pokemonList = await getPokemon(pairs);
       const gameCards = createGameCards(pokemonList);
       const shuffledCards = shuffleCards(gameCards);
-      
+
       set({
         cards: shuffledCards,
         gameStatus: "playing",
@@ -76,7 +53,7 @@ export const useGameStore = create<IGameState>((set, get) => ({
         matches: 0,
       });
     } catch (error) {
-      console.log('Error fetching Pokémon:', error);
+      console.log("Error fetching Pokémon:", error);
       set({ isLoading: false });
     }
   },
@@ -84,24 +61,22 @@ export const useGameStore = create<IGameState>((set, get) => ({
   // flip the card
   flipCard: (cardId) => {
     const { flippedCards, cards, moves } = get();
-    
+
     // Don't allow more than 2 cards flipping
     if (flippedCards.length >= 2) return;
-    
+
     // Ignore under these conditions
-    const card = cards.find(c => c.id === cardId);
+    const card = cards.find((card) => card.id === cardId);
     if (!card || card.isFlipped || card.isMatched) return;
 
     // Flip the selected card
     const newFlippedCards = [...flippedCards, cardId];
-    const updatedCards = cards.map(c =>
-      c.id === cardId ? { ...c, isFlipped: true } : c
-    );
+    const updatedCards = cards.map((card) => (card.id === cardId ? { ...card, isFlipped: true } : card));
 
     set({
-      cards: updatedCards, 
+      cards: updatedCards,
       flippedCards: newFlippedCards,
-      moves: newFlippedCards.length === 2 ? moves + 1 : moves
+      moves: newFlippedCards.length === 2 ? moves + 1 : moves,
     });
 
     // If only one card is flipped, do nothing more
@@ -109,42 +84,34 @@ export const useGameStore = create<IGameState>((set, get) => ({
 
     // Two cards are flipped, check for a match
     const [firstId, secondId] = newFlippedCards;
-    const firstCard = updatedCards.find(c => c.id === firstId);
-    const secondCard = updatedCards.find(c => c.id === secondId);
+    const firstCard = updatedCards.find((c) => c.id === firstId);
+    const secondCard = updatedCards.find((c) => c.id === secondId);
 
     if (firstCard && secondCard && firstCard.pokemonId === secondCard.pokemonId) {
       // Match found
       setTimeout(() => {
         const currentState = get();
-        const matchedCards = currentState.cards.map(c =>
-          c.id === firstId || c.id === secondId
-            ? { ...c, isMatched: true }
-            : c
-        );
-        
+        const matchedCards = currentState.cards.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isMatched: true } : c));
+
         const newMatches = currentState.matches + 1;
         const { pairs } = DIFFICULTY_SETTINGS[currentState.difficulty];
-        
+
         set({
-          cards: matchedCards, 
-          flippedCards: [], 
+          cards: matchedCards,
+          flippedCards: [],
           matches: newMatches,
-          gameStatus: newMatches === pairs ? 'won' : 'playing'
+          gameStatus: newMatches === pairs ? "won" : "playing",
         });
       }, 600);
     } else {
       // Not a match, flip them back after 1 second
       setTimeout(() => {
         const currentState = get();
-        const resetCards = currentState.cards.map(c =>
-          c.id === firstId || c.id === secondId
-            ? { ...c, isFlipped: false }
-            : c
-        );
-        
+        const resetCards = currentState.cards.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c));
+
         set({
           cards: resetCards,
-          flippedCards: []
+          flippedCards: [],
         });
       }, 1000);
     }
@@ -155,9 +122,9 @@ export const useGameStore = create<IGameState>((set, get) => ({
     const { timer, gameStatus } = get();
 
     if (gameStatus !== "playing") return;
-    
+
     const newTimer = timer - 1;
-    
+
     // check if time is up
     if (newTimer <= 0) {
       set({ timer: 0, gameStatus: "lost" });
@@ -168,7 +135,7 @@ export const useGameStore = create<IGameState>((set, get) => ({
 
   // reset game to initial state
   resetGame: () => {
-     const { playerName } = get(); // Preserve current name
+    const { playerName } = get(); // Preserve current name
     set({
       gameStatus: "setup",
       cards: [],
@@ -176,7 +143,8 @@ export const useGameStore = create<IGameState>((set, get) => ({
       moves: 0,
       matches: 0,
       timer: 0,
-       playerName: playerName, 
+      isLoading: false,
+      playerName: playerName,
     });
   },
 }));

@@ -1,106 +1,130 @@
-import { useGameStore } from '../../stores/gameStore';
-import { useNavigate } from 'react-router-dom';
+
+
+import { useGameStore } from "../../stores/gameStore";
+import { useNavigate } from "react-router-dom";
 import winIcon from "../../assets/images/2.svg";
 import lostIcon from "../../assets/images/lostIcon2.svg";
-import { saveScore, loadScores } from '../../utils/storageUtils';
-import type { SavedScore } from "../../types/gameType";
-import { useEffect, useState } from 'react';
-import { ScoreSection } from './ScoreSection';
+import type { ISavedScore } from "../../types/gameType";
+import { useEffect, useMemo, useRef, useCallback, memo } from "react";
+import { ScoreSection } from "./ScoreSection";
+import { saveScore, clearAllScores } from "../../utils/storageUtils";
 
-
-
-
-export const GameResultModal = () => {
+export const GameResultModal = memo(() => {
+  // STORE SELECTORS
   const playerName = useGameStore((state) => state.playerName);
   const gameStatus = useGameStore((state) => state.gameStatus);
   const resetGame = useGameStore((state) => state.resetGame);
-   const startGame = useGameStore((state) => state.startGame);
+  const startGame = useGameStore((state) => state.startGame);
   const moves = useGameStore((state) => state.moves);
-  
   const matches = useGameStore((state) => state.matches);
   const timer = useGameStore((state) => state.timer);
   const timeLimit = useGameStore((state) => state.timeLimit);
   const difficulty = useGameStore((state) => state.difficulty);
 
-
   const navigate = useNavigate();
 
-// EFFECT: Save Score to localStorage on Win
-  const [scores, setScores] = useState<SavedScore[]>([]); // store loaded scores
-  const [lastScore, setLastScore] = useState<SavedScore | null>(null);
-useEffect(() => {
-  if (gameStatus === 'won' || gameStatus === 'lost') {
-    const score: SavedScore = {
-      playerName,
-      difficulty,
-      moves,
-      matches,
-      result: gameStatus,
-      timeUsed: timeLimit - timer,
-      date: new Date().toISOString(),
-    };
-    saveScore(score);
-
-    const allScores = loadScores();
-    setScores(allScores.reverse());
-    // current score
-       setLastScore(score);
-  }
-}, [gameStatus, playerName, difficulty, moves, matches, timer, timeLimit]);
-
+  // Prevent duplicate score saves
+  const scoreSavedRef = useRef<boolean>(false);
 // 
-  if (gameStatus !== 'won' && gameStatus !== 'lost') return null;
+  const savedScoreIdRef = useRef<number | null>(null);
 
-  const isWin = gameStatus === 'won';
+  // Derived values
+  const hasGameEnded = gameStatus === 'won' || gameStatus === 'lost';
+  const isWin = gameStatus === "won";
+  const timeUsed = timeLimit - timer;
+  const result: "won" | "lost" = isWin ? "won" : "lost";
 
-  // format time
-  const formatTime = (seconds: number) => {
+  //  Save score with proper ID generation
+  useEffect(() => {
+    if (hasGameEnded && !scoreSavedRef.current) {
+      
+      const scoreId = Date.now();
+      
+      const score: ISavedScore = {
+        id: scoreId,
+        playerName,
+        difficulty,
+        moves,
+        matches,
+        result,
+        timeUsed,
+        date: new Date().toISOString(),
+      };
+
+      saveScore(score);
+      scoreSavedRef.current = true;
+      savedScoreIdRef.current = scoreId; // Store the ID
+      
+      console.log('Score saved with ID:', scoreId);
+    }
+
+    // Reset when game restarts
+    if (gameStatus === 'playing') {
+      scoreSavedRef.current = false;
+      savedScoreIdRef.current = null;
+    }
+  }, [hasGameEnded, playerName, difficulty, moves, matches, result, timeUsed, gameStatus]);
+
+ // Current score uses saved ID
+  const currentScore = useMemo<ISavedScore>(() => ({
+    id: savedScoreIdRef.current || Date.now(), // Use saved ID or fallback
+    playerName,
+    difficulty,
+    moves,
+    matches,
+    result,
+    timeUsed,
+    date: new Date().toISOString(),
+  }), [playerName, difficulty, moves, matches, result, timeUsed]);
+
+  // Format time display
+  const formatTime = useCallback((seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  }, []);
 
-// Resets game but keeps player name
-   const handleRestart = async () => {
-    resetGame(); 
-    await startGame(); // Start new game immediately
-  };
+  // Restart game
+  const handleRestart = useCallback(async () => {
+    resetGame();
+    await startGame();
+  }, [resetGame, startGame]);
 
-
- const handleMainMenu = () => {
+  // Return to main menu
+  const handleMainMenu = useCallback(() => {
     resetGame();
     navigate('/');
-  } 
- const handleClearScores = () => {
-    localStorage.removeItem("memory_scores");
-    setScores([]);
-  };
+  }, [resetGame, navigate]);
+
+  // ✅ FIX: Clear scores (will trigger ScoreSection re-render via key change)
+  const handleClearScores = useCallback(() => {
+    clearAllScores();
+    console.log('Scores cleared');
+  }, []);
+
+  if (!hasGameEnded) {
+    return null;
+  }
+
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-gradient-to-br from-[#26192a] to-[#1a0d1f] border-4 border-purple-900/50 rounded-3xl p-6 sm:p-8 md:p-10 max-w-[600px] w-full shadow-2xl animate-in fade-in zoom-in duration-300">
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-gradient-to-br from-[#26192a] to-[#1a0d1f] border-4 border-purple-900/50 rounded-3xl p-6 sm:p-8 md:p-10 max-w-[700px] w-full shadow-2xl animate-in fade-in zoom-in duration-300">
         
-        {/* Icon section*/}
-     <div className="text-center mb-6">
-  <div className="mb-4 flex items-center justify-center p-8">
-    {isWin ? (
-      <img
-        src={winIcon}
-        alt="Win"
-        className="h-40 w-56 object-contain"  
-      />
-    ) : (
-      <img
-        src={lostIcon}
-        alt="lost"
-        className="h-40 w-50 object-contain"
-      />
-    )}</div>
-          <h2 className={`text-3xl sm:text-4xl font-bold ${isWin ? 'text-green-500' : 'text-red-500'} drop-shadow-lg`}>
-            {isWin ? 'You Won!' : 'Time\'s Up!'}
+        {/* Icon section */}
+        <div className="text-center mb-6">
+          <div className="mb-4 flex items-center justify-center p-8">
+            {isWin ? (
+              <img src={winIcon} alt="Win" className="h-40 w-56 object-contain" />
+            ) : (
+              <img src={lostIcon} alt="Lost" className="h-40 w-50 object-contain" />
+            )}
+          </div>
+          <h2 className={`text-3xl sm:text-4xl font-bold ${isWin ? "text-green-500" : "text-red-500"} drop-shadow-lg`}>
+            {isWin ? "You Won!" : "Time's Up!"}
           </h2>
         </div>
 
-        {/* Stats sectionn: win only */}
+        {/* Stats section: win only */}
         {isWin && (
           <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 mb-6 space-y-2">
             <div className="flex justify-between text-white">
@@ -112,12 +136,12 @@ useEffect(() => {
               <span className="font-bold">{moves}</span>
             </div>
             <div className="flex justify-between text-white">
-            <span className="text-white/60">Matches:</span>
-            <span className="font-bold">{matches}</span>
-          </div>
+              <span className="text-white/60">Matches:</span>
+              <span className="font-bold">{matches}</span>
+            </div>
             <div className="flex justify-between text-white">
               <span className="text-white/60">Time Used:</span>
-              <span className="font-bold">{formatTime(timeLimit - timer)}</span>
+              <span className="font-bold">{formatTime(timeUsed)}</span>
             </div>
           </div>
         )}
@@ -128,15 +152,15 @@ useEffect(() => {
             Better luck next time! Keep practicing to improve your memory.
           </p>
         )}
-   {/* Recent Scores */}
-<ScoreSection
-          scores={scores}
-  playerName={playerName}
-  difficulty={difficulty}
- lastScore={lastScore}
-  onClearScores={handleClearScores}
-  formatTime={formatTime}
+
+        {/* Recent Scores */}
+        <ScoreSection
+          currentScore={currentScore}
+          difficulty={difficulty}
+          formatTime={formatTime}
+          onClearScores={handleClearScores}
         />
+
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3">
           <button
@@ -151,12 +175,10 @@ useEffect(() => {
           >
             Main Menu
           </button>
-      
-
-
-
         </div>
       </div>
     </div>
   );
-};
+});
+
+GameResultModal.displayName = 'GameResultModal';

@@ -1,4 +1,4 @@
-import { type  SavedScore } from "../types/gameType";
+import { type  ISavedScore } from "../types/gameType";
 
   // this  handles all storage operations
 
@@ -36,7 +36,7 @@ export const savePlayerName = (playerName: string): void => {
 }
 
 // load scores from storage
-export const loadScores = (): SavedScore[] => {
+export const loadScores = (): ISavedScore[] => {
   try {
      // retrieve scores from localStorage
     const saved = localStorage.getItem(storageKeys.scores);
@@ -50,11 +50,10 @@ export const loadScores = (): SavedScore[] => {
 };
 
 // save score to storage
-export const saveScore = (score: SavedScore): void => {
+export const saveScore = (score: ISavedScore): void => {
   try {
     const prevScores = loadScores();
-    
-    // Add new score
+  
     const updatedScores = [...prevScores, score];
     
     // Keep only last 10 scores
@@ -66,5 +65,14 @@ export const saveScore = (score: SavedScore): void => {
     );
   } catch (error) {
     console.log('Failed to save score:', error);
+  }
+};
+
+export const clearAllScores = (): void => {
+  try {
+    localStorage.removeItem(storageKeys.scores);
+    console.log('All scores cleared');
+  } catch (error) {
+    console.error('Failed to clear scores:', error);
   }
 };

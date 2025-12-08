@@ -9,12 +9,10 @@ type GameBoardProps = {
 
 export const GameBoard = ({ children }: GameBoardProps) => {
   // store selectors
-  const {
-    gameStatus,
-    cards,
-    difficulty,
-    decrementTimer,
-  } = useGameStore();
+  const gameStatus = useGameStore((state) => state.gameStatus);
+const cards = useGameStore((state) => state.cards);
+const difficulty = useGameStore((state) => state.difficulty);
+const decrementTimer = useGameStore((state) => state.decrementTimer);
 
   useEffect(() => {
     if (gameStatus !== "playing") return;
@@ -35,7 +33,8 @@ export const GameBoard = ({ children }: GameBoardProps) => {
       rows,
       gap: window.innerWidth >= 1024 ? '0.75rem' : '0.5rem'
     };
-  }, [difficulty, cards.length]);
+   }, [difficulty, cards.length]);
+  
   return (
     <div className="flex-1 w-full flex items-center justify-center min-h-0">
       <div
@@ -43,7 +42,7 @@ export const GameBoard = ({ children }: GameBoardProps) => {
         style={{
           gridTemplateColumns: `repeat(${gridConfig.cols}, 1fr)`,
           gridTemplateRows: `repeat(${gridConfig.rows}, 1fr)`,
-          gap: window.innerWidth >= 1024 ? '0.75rem' : '0.5rem', // More gap on large screens
+          gap: `${gridConfig.gap}`,
           maxWidth: '90vw',
           maxHeight: '80vh',
           aspectRatio: `${gridConfig.cols} / ${gridConfig.rows}`

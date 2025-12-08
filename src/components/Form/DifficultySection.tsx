@@ -1,11 +1,11 @@
 
 import {type  UseFormRegister, type FieldErrors } from "react-hook-form";
-import { type PlayerInfo } from "../../types/gameType";
+import { type IPlayerInfo } from "../../types/gameType";
 import {DIFFICULTY_SETTINGS } from "../../constants/gameConstants"
 
 interface DifficultySectionProps {
-  register: UseFormRegister<PlayerInfo>;
-  errors: FieldErrors<PlayerInfo>;
+  register: UseFormRegister<IPlayerInfo>;
+  errors: FieldErrors<IPlayerInfo>;
   isLoading: boolean;
 }
 

@@ -1,8 +1,8 @@
-import type { PlayerInfo } from '../../types/gameType';
+import type { IPlayerInfo } from '../../types/gameType';
 import type { UseFormRegister } from 'react-hook-form';
 
 interface SoundSectionProps {
-  register: UseFormRegister<PlayerInfo>;
+  register: UseFormRegister<IPlayerInfo>;
 }
 
 export const SoundSection = ({ register }: SoundSectionProps) => {

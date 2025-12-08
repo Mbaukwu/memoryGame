@@ -11,7 +11,7 @@ export const createGameCards = (pokemonList: IPokemon[]): ICard[] => {
           id: `${pokemon.id}-a`,
           
             pokemonId: pokemon.id,
-        pokemon: pokemon,
+        pokemon,
         isFlipped: false,
         isMatched: false  
         },
@@ -19,7 +19,7 @@ export const createGameCards = (pokemonList: IPokemon[]): ICard[] => {
         id: `${pokemon.id}-b`,
        
         pokemonId: pokemon.id,
-      pokemon: pokemon,
+      pokemon,
         isFlipped: false,
         isMatched: false
       })
