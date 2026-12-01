@@ -1,30 +1,32 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @font-face {
-  font-family: 'Saria';
+  font-family: 'Saira';
   src: url('./assets/fonts/static/Saira-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
 }
 @font-face {
-  font-family: 'SariaBold';
+  font-family: 'SairaBold';
   src: url('./assets/fonts/static/Saira-Bold.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
-}@font-face {
+}
+@font-face {
   font-family: 'MontserratMed';
   src: url('./assets/fonts/static/Montserrat-Medium.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
-}@font-face {
+}
+@font-face {
   font-family: 'MontserratReg';
   src: url('./assets/fonts/static/Montserrat-Regular.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
-}@font-face {
+}
+@font-face {
   font-family: 'MontserratBold';
   src: url('./assets/fonts/static/Montserrat-Bold.ttf') format('truetype');
   font-weight: normal;
@@ -32,44 +34,19 @@
 }
 
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: 'Inter', 'MontserratReg', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
+  color-scheme: dark;
+  color: rgba(255, 255, 255, 0.9);
+  background-color: #140f1d;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-@layer components {
-  .difficulty-card {
-    @apply py-3 px-4 text-center rounded-xl transition-all
-      bg-white/5 border border-purple-900/20
-      
-      hover:scale-[1.04] shadow-inner backdrop-blur;
-  }
-
-  .difficulty-easy {
-    @apply bg-gradient-to-r from-green-900/30 to-green-600/30
-      border-green-400  shadow-green-500/20 scale-105 ;
-  }
-
-  .difficulty-medium {
-    @apply bg-gradient-to-r from-yellow-700/30 to-yellow-600/30
-      border-yellow-400 shadow-yellow-500/20 scale-105;
-  }
-
-  .difficulty-hard {
-    @apply bg-gradient-to-r from-red-600/30 to-red-700/30
-      border-red-500 shadow-red-500/20 scale-105;
-  }
-}
- /* 3D Card Flip Styles */
+/* 3D Card Flip Styles */
 .transform-style-3d {
   transform-style: preserve-3d;
 }
@@ -82,7 +59,7 @@
   transform: rotateY(180deg);
 }
 
-/* shake */
+/* Mismatch shake */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-4px); }
@@ -90,17 +67,39 @@
 }
 
 .animate-shake {
-  animation: shake 0.3s ease-in-out;
+  animation: shake 0.35s ease-in-out;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
+
+@keyframes matchSparkle {
+  0% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85);
+    transform: scale(1);
   }
-  a:hover {
-    color: #747bff;
+  50% {
+    box-shadow: 0 0 28px 6px rgba(250, 204, 21, 0.7);
+    transform: scale(1.06);
   }
-  button {
-    background-color: #f9f9f9;
+  100% {
+    box-shadow: 0 0 15px 0 rgba(212, 116, 42, 0.5);
+    transform: scale(1);
   }
+}
+
+.animate-match-sparkle {
+  animation: matchSparkle 0.6s ease-out;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-15px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(240px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.animate-confetti {
+  animation: confettiFall 2.2s ease-out forwards;
 }

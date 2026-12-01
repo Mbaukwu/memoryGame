@@ -4,12 +4,14 @@ export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
-       fontFamily: {
-        sariaReg: 'Saria',
-        sariaBold: "SariaBold",
-        montserratReg: "MontserratReg" ,
+      fontFamily: {
+        display: ['"Chakra Petch"', "SairaBold", "system-ui", "sans-serif"],
+        sans: ["Inter", "MontserratReg", "system-ui", "sans-serif"],
+        sairaReg: "Saira",
+        sairaBold: "SairaBold",
+        montserratReg: "MontserratReg",
         montserratMed: "MontserratMed",
-        montserratBold: "MontserratBold"
+        montserratBold: "MontserratBold",
       },
     },
   },

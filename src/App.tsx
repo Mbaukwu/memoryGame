@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { HomePage } from './pages/HomePage';
-import { GamePage } from './pages/GamePage';
-import { InstructionsPage} from './pages/InstructionsPage';
-import "./App.css"
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import "./App.css";
+import { GamePage } from "./pages/GamePage";
+import { HomePage } from "./pages/HomePage";
+import { InstructionsPage } from "./pages/InstructionsPage";
+import { ScoresPage } from "./pages/ScoresPage";
 
 function App() {
   return (
@@ -10,8 +11,8 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/game" element={<GamePage />} />
-       
-        <Route path="/instructions" element={<InstructionsPage/>} />
+        <Route path="/scores" element={<ScoresPage />} />
+        <Route path="/instructions" element={<InstructionsPage />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,151 +1,218 @@
-
-import { useNavigate } from 'react-router-dom';
-import { memo, useCallback } from 'react';
-import { DIFFICULTY_SETTINGS } from '../../constants/gameConstants';
-import { useGameStore } from '../../stores/gameStore';
-import { PlayerIconSvg } from '../UI/PlayerIconSvg';
+import { memo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../../constants/gameConstants";
+import { useGameStore } from "../../stores/gameStore";
+import { formatSecondsToClock } from "../../utils/gameUtils";
+import {
+  CalendarIcon,
+  PauseIcon,
+  PlayIcon,
+  TrainerIcon,
+  VolumeOffIcon,
+  VolumeOnIcon,
+} from "../UI/Icons";
 
 export const GameStats = memo(() => {
-  // store selectors
   const navigate = useNavigate();
   const timer = useGameStore((state) => state.timer);
   const moves = useGameStore((state) => state.moves);
   const matches = useGameStore((state) => state.matches);
   const difficulty = useGameStore((state) => state.difficulty);
+  const generation = useGameStore((state) => state.generation);
+  const gameMode = useGameStore((state) => state.gameMode);
+  const gameStatus = useGameStore((state) => state.gameStatus);
   const timeLimit = useGameStore((state) => state.timeLimit);
+  const soundEnabled = useGameStore((state) => state.soundEnabled);
+  const setSoundEnabled = useGameStore((state) => state.setSoundEnabled);
+  const pauseGame = useGameStore((state) => state.pauseGame);
+  const resumeGame = useGameStore((state) => state.resumeGame);
   const resetGame = useGameStore((state) => state.resetGame);
   const playerName = useGameStore((state) => state.playerName);
-  
+
   const { pairs } = DIFFICULTY_SETTINGS[difficulty];
+  const genLabel = GENERATION_CONFIG[generation]?.label ?? "Gen 1";
 
-  // Format time function
-  const formatTime = useCallback((seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`
-  },[])
-
-  // Timer color logic
-  const timerColor = useCallback(() => {
-    return timer / timeLimit > 0.5
-      ? 'text-green-400'
+  const timerColor =
+    timer / timeLimit > 0.5
+      ? "text-emerald-400"
       : timer / timeLimit > 0.25
-      ? 'text-yellow-400'
-      : 'text-red-500';
-  }, [timer, timeLimit])();
+        ? "text-amber-400"
+        : "text-rose-500";
 
-  // quit game
- const handleQuit = useCallback(() => {
+  const handleQuit = useCallback(() => {
     resetGame();
-    navigate('/');
+    navigate("/");
   }, [resetGame, navigate]);
 
+  const handleTogglePause = useCallback(() => {
+    if (gameStatus === "playing") {
+      pauseGame();
+    } else if (gameStatus === "paused") {
+      resumeGame();
+    }
+  }, [gameStatus, pauseGame, resumeGame]);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled(!soundEnabled);
+  }, [setSoundEnabled, soundEnabled]);
+
+  const canPause = gameStatus === "playing" || gameStatus === "paused";
 
   return (
-    <div className="w-full max-w-6xl bg-white/10 backdrop-blur-md rounded-2xl border-4 border-purple-800/30 p-3 sm:p-4 md:p-6 shadow-xl flex-shrink-0 font-semibold">
-      
+    <div className="w-full max-w-6xl bg-[#181326]/85 backdrop-blur-md rounded-xl border border-purple-400/30 p-3 sm:p-4 md:px-6 shadow-xl flex-shrink-0 font-semibold">
       {/* Desktop Layout: Single Row */}
       <div className="hidden md:flex justify-between items-center gap-4">
-        
-        {/* Player Name  */}
-        <div className="text-left min-w-[120px]">
-          
-          <p className="text-purple-200/60 text-sm  flex gap-1 items-center"><PlayerIconSvg />Player</p>
-          <p className="text-[#D4742a] font-bold text-lg capitalize truncate ml-4  bg-[#0e0d0d00]" >
+        {/* Player Name */}
+        <div className="text-left min-w-[140px]">
+          <p className="text-slate-400 text-[11px] uppercase tracking-wider flex gap-1.5 items-center">
+            <TrainerIcon size={13} className="text-[#e5893f]" />
+            <span>Trainer</span>
+          </p>
+          <p className="font-display text-white font-bold text-lg capitalize truncate mt-0.5">
             {playerName}
           </p>
         </div>
 
         {/* Timer */}
-        <div className="flex items-center gap-2 flex-1 justify-center">
-          <div className="mt-2">
-           
-          </div>
+        <div className="flex items-center justify-center flex-1">
           <div className="text-center">
-            <p className="text-xs text-purple-200/60 ">Time Left</p>
-            <p className={`text-3xl font-bold ${timerColor} drop-shadow-lg`}>
-              {formatTime(timer)}
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Time Left</p>
+            <p className={`font-display text-3xl font-bold tabular-nums ${timerColor}`}>
+              {formatSecondsToClock(timer)}
             </p>
           </div>
         </div>
 
-        {/* Stats  */}
-        <div className="flex gap-6 ">
-          <div className="text-center text-purple-200/60 ">
-            <p className="text-xs ">Moves</p>
-            <p className="t font-bold text-xl">{moves}</p>
+        {/* Stats */}
+        <div className="flex gap-6 items-center">
+          <div className="text-center">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Moves</p>
+            <p className="font-display font-bold text-xl text-white tabular-nums">{moves}</p>
           </div>
-          <div className="text-center text-purple-200/60 ">
-            <p className=" text-xs">Matches</p>
-            <p className=" font-bold text-xl">
+          <div className="text-center">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Matches</p>
+            <p className="font-display font-bold text-xl text-white tabular-nums">
               {matches}/{pairs}
             </p>
           </div>
           <div className="text-center">
-            <p className="text-purple-200/60 text-xs">Difficulty</p>
-            <p className="text-[#D4742a] font-bold text-lg capitalize">
-              {difficulty}
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Mode</p>
+            <p className="text-[#e5893f] font-bold text-sm capitalize flex items-center gap-1 mt-0.5">
+              {gameMode === "daily" ? (
+                <>
+                  <CalendarIcon size={14} />
+                  <span>Daily (Hard)</span>
+                </>
+              ) : (
+                <span>
+                  {difficulty} · {genLabel}
+                </span>
+              )}
             </p>
           </div>
         </div>
 
-        {/* Quit Button */}
-        <button
-          onClick={handleQuit}
-          className="px-4 py-2 bg-red-500/20 hover:bg-red-500/50 text-white/80 rounded-lg border-2 border-red-400/50 transition-all font-bold text-sm whitespace-nowrap"
-        >
-          Quit
-        </button>
-      </div>
-
-      {/* Mobile & Tablet Layout: Stacked */}
-      <div className="md:hidden space-y-3">
-        
-        {/* Row 1: Player & Timer */}
-        <div className="flex justify-between items-center">
-          <div>
-            <p className="text-white/60 text-xs">Player</p>
-            <p className="text-[#D4742a] font-bold text-base capitalize">
-              {playerName}
-            </p>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <div>
-              <p className="text-white/60 text-xs">Time</p>
-              <p className={`text-xl font-bold ${timerColor}`}>
-                {formatTime(timer)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Row 2: Stats */}
-        <div className="flex justify-between items-center">
-          <div className="text-center">
-            <p className="text-white/60 text-xs">Moves</p>
-            <p className="text-white font-bold text-lg">{moves}</p>
-          </div>
-          <div className="text-center">
-            <p className="text-white/60 text-xs">Matches</p>
-            <p className="text-white font-bold text-lg">
-              {matches}/{pairs}
-            </p>
-          </div>
-          <div className="text-center">
-            <p className="text-white/60 text-xs">Level</p>
-            <p className="text-[#D4742a] font-bold text-base capitalize">
-              {difficulty}
-            </p>
-          </div>
+        {/* Controls */}
+        <div className="flex items-center gap-2">
           <button
+            type="button"
+            onClick={handleToggleSound}
+            title={soundEnabled ? "Mute sounds" : "Unmute sounds"}
+            aria-label={soundEnabled ? "Mute sounds" : "Unmute sounds"}
+            className="p-2.5 bg-white/5 hover:bg-white/15 text-slate-200 rounded-lg border border-white/15 transition-colors"
+          >
+            {soundEnabled ? <VolumeOnIcon size={17} /> : <VolumeOffIcon size={17} />}
+          </button>
+
+          {canPause && (
+            <button
+              type="button"
+              onClick={handleTogglePause}
+              className="px-3.5 py-2 bg-purple-600/25 hover:bg-purple-600/40 text-white rounded-lg border border-purple-400/40 transition-colors font-semibold text-sm whitespace-nowrap flex items-center gap-1.5"
+            >
+              {gameStatus === "paused" ? <PlayIcon size={15} /> : <PauseIcon size={15} />}
+              <span>{gameStatus === "paused" ? "Resume" : "Pause"}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
             onClick={handleQuit}
-            className="px-3 py-1.5 bg-red-500/30 hover:bg-red-500/50 text-white rounded-lg border-2 border-red-400/50 transition-all font-bold text-xs"
+            className="px-4 py-2 bg-rose-500/15 hover:bg-rose-500/35 text-rose-200 rounded-lg border border-rose-400/40 transition-colors font-semibold text-sm whitespace-nowrap"
           >
             Quit
           </button>
         </div>
       </div>
+
+      {/* Mobile & Tablet Layout: Stacked */}
+      <div className="md:hidden space-y-2">
+        <div className="flex justify-between items-center gap-2">
+          <div className="min-w-0">
+            <p className="text-slate-400 text-[10px] uppercase tracking-wider">Trainer</p>
+            <p className="font-display text-white font-bold text-sm sm:text-base capitalize truncate max-w-[120px] sm:max-w-[160px]">
+              {playerName}
+            </p>
+          </div>
+
+          <div className="text-center min-w-0">
+            <p className="text-[#e5893f] text-xs capitalize truncate">
+              {gameMode === "daily" ? "Daily" : `${difficulty} · ${genLabel}`}
+            </p>
+          </div>
+
+          <div className="text-right flex-shrink-0">
+            <p className="text-slate-400 text-[10px] uppercase tracking-wider">Time</p>
+            <p className={`font-display text-lg sm:text-xl font-bold tabular-nums ${timerColor}`}>
+              {formatSecondsToClock(timer)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex items-center gap-4 tabular-nums">
+            <div>
+              <span className="text-slate-400 text-[10px] uppercase mr-1">Moves</span>
+              <span className="font-display text-white font-bold text-sm">{moves}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 text-[10px] uppercase mr-1">Matches</span>
+              <span className="font-display text-white font-bold text-sm">
+                {matches}/{pairs}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-label="Toggle sound"
+              className="p-1.5 bg-white/5 hover:bg-white/15 text-slate-200 rounded-md border border-white/15"
+            >
+              {soundEnabled ? <VolumeOnIcon size={15} /> : <VolumeOffIcon size={15} />}
+            </button>
+            {canPause && (
+              <button
+                type="button"
+                onClick={handleTogglePause}
+                aria-label={gameStatus === "paused" ? "Resume game" : "Pause game"}
+                className="p-1.5 bg-purple-600/30 hover:bg-purple-600/45 text-white rounded-md border border-purple-400/40"
+              >
+                {gameStatus === "paused" ? <PlayIcon size={15} /> : <PauseIcon size={15} />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleQuit}
+              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 rounded-md border border-rose-400/40 font-semibold text-xs"
+            >
+              Quit
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
-})
+});
+GameStats.displayName = "GameStats";

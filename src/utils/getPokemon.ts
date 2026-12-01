@@ -1,118 +1,201 @@
-
-import { POKEMON_API_BASE, MAX_POKEMON_ID } from "../constants/gameConstants";
+import { MAX_POKEMON_ID, POKEMON_API_BASE } from "../constants/gameConstants";
 import { type IPokemon } from "../types/gameType";
 
-const MAX_RETRIES = 3;
-const REQUEST_DELAY = 600;
-const MAX_ATTEMPTS = 50;
-
-function getPokemonSprite(data: any): string {
-  // Priority 1: Official Pokemon Company assets (best quality)
-  const officialSprite = `https://assets.pokemon.com/assets/cms2/img/pokedex/detail/${String(data.id).padStart(3, '0')}.png`;
-  
-  // Priority 2: Official artwork from API
-  const artworkSprite = data.sprites.other?.['official-artwork']?.front_default;
-  
-  // Priority 3: Basic front sprite
-  const defaultSprite = data.sprites.front_default;
-  
-  // Return first available sprite
-  return officialSprite || artworkSprite || defaultSprite || '';
+interface IPokeApiResponse {
+  id: number;
+  name: string;
+  sprites: {
+    front_default: string | null;
+    other?: {
+      "official-artwork"?: {
+        front_default: string | null;
+      };
+    };
+  };
 }
 
+export interface GetPokemonOptions {
+  minId?: number;
+  maxId?: number;
+  rng?: () => number;
+}
+
+const MAX_RETRIES = 2;
+const SESSION_CACHE_KEY = "memoryMonsters_pokemonCache";
+
+// Tier 1: In-memory cache
+const memoryCache = new Map<number, IPokemon>();
+let isSessionHydrated = false;
+
+function hydrateMemoryCache(): void {
+  if (isSessionHydrated) return;
+  isSessionHydrated = true;
+
+  try {
+    const raw = sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, IPokemon>;
+    for (const [idStr, pokemon] of Object.entries(parsed)) {
+      const id = Number(idStr);
+      if (Number.isFinite(id) && pokemon?.sprite) {
+        memoryCache.set(id, pokemon);
+      }
+    }
+  } catch {
+    // Ignore storage access or parse errors
+  }
+}
+
+function persistMemoryCache(): void {
+  try {
+    const serialized: Record<string, IPokemon> = {};
+    memoryCache.forEach((value, key) => {
+      serialized[String(key)] = value;
+    });
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(serialized));
+  } catch {
+    // Ignore quota or privacy-mode storage errors
+  }
+}
+
+function getPokemonSprite(data: IPokeApiResponse): string {
+  const artworkSprite = data.sprites.other?.["official-artwork"]?.front_default;
+  const githubArtwork = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
+  const defaultSprite = data.sprites.front_default;
+
+  return artworkSprite || githubArtwork || defaultSprite || "";
+}
 
 async function fetchPokemonWithRetry(
-  id: number, 
+  id: number,
   retries: number = MAX_RETRIES
 ): Promise<IPokemon | null> {
   try {
-    
     const response = await fetch(`${POKEMON_API_BASE}/pokemon/${id}`);
-    // Check if request succeeded
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: Failed to fetch Pokémon ${id}`);
     }
-    // Parse the JSON response
-    const data = await response.json();
-    
-    // Get sprite URL
+
+    const data = (await response.json()) as IPokeApiResponse;
     const sprite = getPokemonSprite(data);
-    
-    // Validate sprite exists
     if (!sprite) {
       throw new Error(`No sprite available for Pokémon ${id}`);
     }
-    
-    // Return Pokemon object
-    return {
+
+    const pokemon: IPokemon = {
       id: data.id,
       name: data.name,
-      sprite: sprite,
+      sprite,
     };
-    
-  } catch (error) {
-    // Retry logic
-    if (retries > 0) {
-      console.warn(`Retry ${MAX_RETRIES - retries + 1}/${MAX_RETRIES} for Pokémon ${id}`);
-      
-      // Wait before retry // we wait longer each retry
-      
 
-      const delay = 500 * (MAX_RETRIES - retries + 1);
-      await new Promise(resolve => setTimeout(resolve, delay));
-      
-      // Recursive retry
+    memoryCache.set(id, pokemon);
+    return pokemon;
+  } catch (error) {
+    if (retries > 0) {
+      const delay = 250 * (MAX_RETRIES - retries + 1);
+      await new Promise((resolve) => setTimeout(resolve, delay));
       return fetchPokemonWithRetry(id, retries - 1);
-    } else {
-      // All retries exhausted
-      console.error(`Failed to fetch Pokémon ${id} after ${MAX_RETRIES} retries:`, error);
-      return null;
     }
+    console.error(`Failed to fetch Pokémon ${id} after retries:`, error);
+    return null;
   }
 }
 
-export async function getPokemon(count: number): Promise<IPokemon[]> {
-  // Result array
-  const pokemonList: IPokemon[] = [];
-  
-  const usedIds = new Set<number>();
-  
-  // Safety counter to prevent infinite loops
-  let attempts = 0;
-  
-  // Keep fetching until we have enough Pokemon
-  while (pokemonList.length < count) {
-   
-    attempts++;
-    if (attempts > MAX_ATTEMPTS) {
-      throw new Error(
-        `Failed to fetch ${count} Pokemon after ${MAX_ATTEMPTS} attempts. ` +
-        `Only got ${pokemonList.length}. API may be down.`
-      );
-    }
-// 
-    const randomId = Math.floor(Math.random() * MAX_POKEMON_ID) + 1;  
-    // Skip if already used
-    if (usedIds.has(randomId)) continue;  
-    // Mark as used
-    usedIds.add(randomId);
-    
-    // Fetch Pokemon with retry logic
-    const pokemon = await fetchPokemonWithRetry(randomId);
-    
-    // If fetch succeeded, add to list
-    if (pokemon) {
-      pokemonList.push(pokemon);
-      
-    
-    }
-    // Only delay if we need to fetch more
-    if (pokemonList.length < count) {
-      await new Promise(resolve => setTimeout(resolve, REQUEST_DELAY));
+function pickUniqueRandomIds(
+  count: number,
+  minId: number,
+  maxId: number,
+  usedIds: Set<number>,
+  rng: () => number
+): number[] {
+  const rangeSize = maxId - minId + 1;
+  const selected: number[] = [];
+  let guard = 0;
+
+  while (selected.length < count && usedIds.size < rangeSize && guard < rangeSize * 4) {
+    guard++;
+    const candidate = minId + Math.floor(rng() * rangeSize);
+    if (!usedIds.has(candidate)) {
+      usedIds.add(candidate);
+      selected.push(candidate);
     }
   }
-  
+
+  return selected;
+}
+
+export async function getPokemon(
+  count: number,
+  options: GetPokemonOptions = {}
+): Promise<IPokemon[]> {
+  hydrateMemoryCache();
+
+  const minId = options.minId ?? 1;
+  const maxId = options.maxId ?? MAX_POKEMON_ID;
+  const rng = options.rng ?? Math.random;
+
+  const usedIds = new Set<number>();
+  const targetIds = pickUniqueRandomIds(count, minId, maxId, usedIds, rng);
+
+  const resolvedMap = new Map<number, IPokemon>();
+  const idsToFetch: number[] = [];
+
+  for (const id of targetIds) {
+    const cached = memoryCache.get(id);
+    if (cached) {
+      resolvedMap.set(id, cached);
+    } else {
+      idsToFetch.push(id);
+    }
+  }
+
+  if (idsToFetch.length > 0) {
+    const results = await Promise.allSettled(idsToFetch.map((id) => fetchPokemonWithRetry(id)));
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled" && result.value) {
+        resolvedMap.set(idsToFetch[index], result.value);
+      }
+    });
+  }
+
+  // Fallback pass if any request failed
+  let attempts = 0;
+  while (resolvedMap.size < count && attempts < 3) {
+    attempts++;
+    const needed = count - resolvedMap.size;
+    const backupIds = pickUniqueRandomIds(needed, minId, maxId, usedIds, rng);
+    if (backupIds.length === 0) break;
+
+    const backupToFetch: number[] = [];
+    for (const id of backupIds) {
+      const cached = memoryCache.get(id);
+      if (cached) {
+        resolvedMap.set(id, cached);
+      } else {
+        backupToFetch.push(id);
+      }
+    }
+
+    if (backupToFetch.length > 0) {
+      const results = await Promise.allSettled(
+        backupToFetch.map((id) => fetchPokemonWithRetry(id))
+      );
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled" && result.value) {
+          resolvedMap.set(backupToFetch[index], result.value);
+        }
+      });
+    }
+  }
+
+  persistMemoryCache();
+
+  const pokemonList = Array.from(resolvedMap.values()).slice(0, count);
+  if (pokemonList.length < count) {
+    throw new Error(
+      `Failed to fetch ${count} Pokémon (got ${pokemonList.length}). Please check your connection and try again.`
+    );
+  }
 
   return pokemonList;
 }
-

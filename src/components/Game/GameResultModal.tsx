@@ -1,16 +1,29 @@
-
-
-import { useGameStore } from "../../stores/gameStore";
+import { memo, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import winIcon from "../../assets/images/2.svg";
 import lostIcon from "../../assets/images/lostIcon2.svg";
-import type { ISavedScore } from "../../types/gameType";
-import { useEffect, useMemo, useRef, useCallback, memo } from "react";
-import { ScoreSection } from "./ScoreSection";
-import { saveScore, clearAllScores } from "../../utils/storageUtils";
+import { GENERATION_CONFIG } from "../../constants/gameConstants";
+import { useGameStore } from "../../stores/gameStore";
+import {
+  formatDailyShareText,
+  formatSecondsToClock,
+  getTodayDateKey,
+} from "../../utils/gameUtils";
+import { loadDailyAttempt } from "../../utils/storageUtils";
+import { CheckIcon, ShareIcon, TrophyIcon } from "../UI/Icons";
+
+const CONFETTI_PIECES = [
+  { left: "8%", delay: "0s", color: "bg-amber-400" },
+  { left: "18%", delay: "0.2s", color: "bg-emerald-400" },
+  { left: "30%", delay: "0.1s", color: "bg-pink-400" },
+  { left: "44%", delay: "0.35s", color: "bg-sky-400" },
+  { left: "58%", delay: "0.15s", color: "bg-yellow-300" },
+  { left: "70%", delay: "0.25s", color: "bg-purple-400" },
+  { left: "82%", delay: "0.05s", color: "bg-orange-400" },
+  { left: "92%", delay: "0.3s", color: "bg-teal-300" },
+];
 
 export const GameResultModal = memo(() => {
-  // STORE SELECTORS
   const playerName = useGameStore((state) => state.playerName);
   const gameStatus = useGameStore((state) => state.gameStatus);
   const resetGame = useGameStore((state) => state.resetGame);
@@ -20,165 +33,157 @@ export const GameResultModal = memo(() => {
   const timer = useGameStore((state) => state.timer);
   const timeLimit = useGameStore((state) => state.timeLimit);
   const difficulty = useGameStore((state) => state.difficulty);
+  const generation = useGameStore((state) => state.generation);
+  const gameMode = useGameStore((state) => state.gameMode);
 
   const navigate = useNavigate();
+  const [copiedShare, setCopiedShare] = useState(false);
 
-  // Prevent duplicate score saves
-  const scoreSavedRef = useRef<boolean>(false);
-// 
-  const savedScoreIdRef = useRef<number | null>(null);
-
-  // Derived values
-  const hasGameEnded = gameStatus === 'won' || gameStatus === 'lost';
+  const hasGameEnded = gameStatus === "won" || gameStatus === "lost";
   const isWin = gameStatus === "won";
-  const timeUsed = timeLimit - timer;
+  const timeUsed = Math.max(0, timeLimit - timer);
   const result: "won" | "lost" = isWin ? "won" : "lost";
 
-  //  Save score with proper ID generation
-  useEffect(() => {
-    if (hasGameEnded && !scoreSavedRef.current) {
-      
-      const scoreId = Date.now();
-      
-      const score: ISavedScore = {
-        id: scoreId,
-        playerName,
-        difficulty,
-        moves,
-        matches,
-        result,
-        timeUsed,
-        date: new Date().toISOString(),
-      };
-
-      saveScore(score);
-      scoreSavedRef.current = true;
-      savedScoreIdRef.current = scoreId; // Store the ID
-      
-      console.log('Score saved with ID:', scoreId);
-    }
-
-    // Reset when game restarts
-    if (gameStatus === 'playing') {
-      scoreSavedRef.current = false;
-      savedScoreIdRef.current = null;
-    }
-  }, [hasGameEnded, playerName, difficulty, moves, matches, result, timeUsed, gameStatus]);
-
- // Current score uses saved ID
-  const currentScore = useMemo<ISavedScore>(() => ({
-    id: savedScoreIdRef.current || Date.now(), // Use saved ID or fallback
-    playerName,
-    difficulty,
-    moves,
-    matches,
-    result,
-    timeUsed,
-    date: new Date().toISOString(),
-  }), [playerName, difficulty, moves, matches, result, timeUsed]);
-
-  // Format time display
-  const formatTime = useCallback((seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  }, []);
-
-  // Restart game
   const handleRestart = useCallback(async () => {
     resetGame();
     await startGame();
   }, [resetGame, startGame]);
 
-  // Return to main menu
   const handleMainMenu = useCallback(() => {
     resetGame();
-    navigate('/');
+    navigate("/");
   }, [resetGame, navigate]);
 
-  // ✅ FIX: Clear scores (will trigger ScoreSection re-render via key change)
-  const handleClearScores = useCallback(() => {
-    clearAllScores();
-    console.log('Scores cleared');
-  }, []);
+  const handleViewScores = useCallback(() => {
+    resetGame();
+    navigate("/scores");
+  }, [resetGame, navigate]);
+
+  const handleShareDaily = useCallback(async () => {
+    const todayKey = getTodayDateKey();
+    const record = loadDailyAttempt(todayKey) ?? {
+      dateKey: todayKey,
+      completed: true,
+      result,
+      moves,
+      timeLeft: timer,
+      playerName,
+    };
+    try {
+      await navigator.clipboard.writeText(formatDailyShareText(record));
+      setCopiedShare(true);
+      setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  }, [result, moves, timer, playerName]);
 
   if (!hasGameEnded) {
     return null;
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-gradient-to-br from-[#26192a] to-[#1a0d1f] border-4 border-purple-900/50 rounded-3xl p-6 sm:p-8 md:p-10 max-w-[700px] w-full shadow-2xl animate-in fade-in zoom-in duration-300">
-        
-        {/* Icon section */}
-        <div className="text-center mb-6">
-          <div className="mb-4 flex items-center justify-center p-8">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="relative overflow-hidden bg-[#181326]/92 backdrop-blur-md border-2 border-purple-400/35 rounded-xl p-6 sm:p-8 max-w-[480px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+        {/* Victory Confetti */}
+        {isWin && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-40 overflow-hidden">
+            {CONFETTI_PIECES.map((piece, idx) => (
+              <span
+                key={idx}
+                className={`absolute top-0 w-2.5 h-4 rounded-sm ${piece.color} animate-confetti`}
+                style={{ left: piece.left, animationDelay: piece.delay }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Outcome Header */}
+        <div className="text-center mb-6 relative z-10">
+          <div className="mb-3 flex items-center justify-center">
             {isWin ? (
-              <img src={winIcon} alt="Win" className="h-40 w-56 object-contain" />
+              <img src={winIcon} alt="Win" className="h-28 w-40 object-contain" />
             ) : (
-              <img src={lostIcon} alt="Lost" className="h-40 w-50 object-contain" />
+              <img src={lostIcon} alt="Lost" className="h-28 w-40 object-contain" />
             )}
           </div>
-          <h2 className={`text-3xl sm:text-4xl font-bold ${isWin ? "text-green-500" : "text-red-500"} drop-shadow-lg`}>
-            {isWin ? "You Won!" : "Time's Up!"}
+          <h2
+            className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${isWin ? "text-emerald-400" : "text-rose-400"
+              }`}
+          >
+            {isWin ? "Victory!" : "Time's Up"}
           </h2>
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            {playerName}
+            {gameMode === "daily"
+              ? ` · Daily Challenge (${getTodayDateKey()})`
+              : ` · ${difficulty.toUpperCase()} / ${GENERATION_CONFIG[generation].label}`}
+          </p>
         </div>
 
-        {/* Stats section: win only */}
-        {isWin && (
-          <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 mb-6 space-y-2">
-            <div className="flex justify-between text-white">
-              <span className="text-white/60">Difficulty:</span>
-              <span className="font-bold capitalize text-[#D4742a]">{difficulty}</span>
-            </div>
-            <div className="flex justify-between text-white">
-              <span className="text-white/60">Moves:</span>
-              <span className="font-bold">{moves}</span>
-            </div>
-            <div className="flex justify-between text-white">
-              <span className="text-white/60">Matches:</span>
-              <span className="font-bold">{matches}</span>
-            </div>
-            <div className="flex justify-between text-white">
-              <span className="text-white/60">Time Used:</span>
-              <span className="font-bold">{formatTime(timeUsed)}</span>
-            </div>
+        {/* Single-Game Result Breakdown (No full history clutter) */}
+        <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 mb-6 grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Moves</p>
+            <p className="font-display text-xl font-bold text-white tabular-nums mt-0.5">
+              {moves}
+            </p>
           </div>
-        )}
+          <div className="border-x border-white/10">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Matches</p>
+            <p className="font-display text-xl font-bold text-white tabular-nums mt-0.5">
+              {matches}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Time Used</p>
+            <p className="font-display text-xl font-bold text-[#e2853a] tabular-nums mt-0.5">
+              {formatSecondsToClock(timeUsed)}
+            </p>
+          </div>
+        </div>
 
-        {/* Lost message */}
-        {!isWin && (
-          <p className="text-white/80 text-center mb-6">
-            Better luck next time! Keep practicing to improve your memory.
-          </p>
-        )}
-
-        {/* Recent Scores */}
-        <ScoreSection
-          currentScore={currentScore}
-          difficulty={difficulty}
-          formatTime={formatTime}
-          onClearScores={handleClearScores}
-        />
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        {/* Primary Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-3">
+          {gameMode === "daily" ? (
+            <button
+              type="button"
+              onClick={handleShareDaily}
+              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#df8036] text-white font-semibold rounded-lg border-b-2 border-[#924a13] transition-all flex items-center justify-center gap-2 text-sm"
+            >
+              {copiedShare ? <CheckIcon size={16} /> : <ShareIcon size={16} />}
+              <span>{copiedShare ? "Copied Result" : "Share Daily Result"}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#df8036] text-white font-semibold rounded-lg border-b-2 border-[#924a13] transition-all text-sm"
+            >
+              Play Again
+            </button>
+          )}
           <button
-            onClick={handleRestart}
-            className="flex-1 py-3 px-6 bg-gradient-to-r from-[#D4742a] to-[#c7732a] hover:from-[#D4742a]/80 hover:to-[#c7732a]/80 text-white font-bold rounded-xl transition-all transform hover:scale-105 active:scale-95 shadow-lg"
-          >
-            Play Again
-          </button>
-          <button
+            type="button"
             onClick={handleMainMenu}
-            className="flex-1 py-3 px-6 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl border-2 border-white/30 transition-all"
+            className="flex-1 py-2.5 px-5 bg-white/5 hover:bg-white/10 text-slate-200 font-semibold rounded-lg border border-white/15 transition-all text-sm"
           >
             Main Menu
           </button>
         </div>
+
+        {/* Link to dedicated Scores Screen */}
+        <button
+          type="button"
+          onClick={handleViewScores}
+          className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-400/20 transition-colors flex items-center justify-center gap-2"
+        >
+          <TrophyIcon size={15} />
+          <span>View {playerName}&apos;s Scoreboard</span>
+        </button>
       </div>
     </div>
   );
 });
 
-GameResultModal.displayName = 'GameResultModal';
+GameResultModal.displayName = "GameResultModal";
