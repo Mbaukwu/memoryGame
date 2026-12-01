@@ -1,34 +1,44 @@
-import { type Difficulty,type IDifficultyConfig} from "../types/gameType"; 
+import { type Difficulty, type IDifficultyConfig, type PokemonGeneration } from "../types/gameType";
 
-// game difficulty settings
+// Game difficulty settings
 export const DIFFICULTY_SETTINGS: Record<Difficulty, IDifficultyConfig> = {
- 
-  easy: { 
-    pairs: 8,         // 8 pairs = 16 cards
-    cols: 4,           // 4 columns
-    timeLimit: 180     // 3 minutes
+  easy: {
+    pairs: 12,        // 12 pairs = 24 cards (6x4 desktop / 4x6 mobile)
+    cols: 6,
+    timeLimit: 180,   // 3 minutes
+    flipTimerSeconds: null,
+    shuffleMode: "none",
   },
-  medium: { 
-    pairs: 12,         // 12 pairs = 24 cards
-    cols: 4,           // 4 columns
-    timeLimit: 150     // 2.5 minutes
+  medium: {
+    pairs: 16,        // 16 pairs = 32 cards (8x4 desktop / 4x8 mobile)
+    cols: 8,
+    timeLimit: 180,   // 3 minutes
+    flipTimerSeconds: 6.0,
+    shuffleMode: "halfway",
   },
-  hard: { 
-    pairs: 16,         // 16 pairs = 32 cards! 
-    cols: 4,          // 4 columns
-    timeLimit: 120     // 2 minutes - intense!
-  }
+  hard: {
+    pairs: 20,        // 20 pairs = 40 cards (8x5 desktop / 5x8 mobile)
+    cols: 8,
+    timeLimit: 150,   // 2.5 minutes
+    flipTimerSeconds: 4.0,
+    shuffleMode: "interval",
+  },
 };
-//API settings
 
-export const POKEMON_API_BASE = 'https://pokeapi.co/api/v2';
-export const MAX_POKEMON_ID = 150;
+// Generation ID ranges (Feature 6)
+export const GENERATION_CONFIG: Record<
+  PokemonGeneration,
+  { label: string; region: string; minId: number; maxId: number }
+> = {
+  gen1: { label: "Gen 1", region: "Kanto", minId: 1, maxId: 151 },
+  gen2: { label: "Gen 2", region: "Johto", minId: 152, maxId: 251 },
+  gen3: { label: "Gen 3", region: "Hoenn", minId: 252, maxId: 386 },
+  all: { label: "All Gens", region: "Mixed", minId: 1, maxId: 898 },
+};
 
-// // GAME SOUNDS 
-// export const SOUNDS = {
-//   flip: '/sounds/flip.mp3',
-//   match: '/sounds/match.mp3',
-//   win: '/sounds/win.mp3',
-//   lose: '/sounds/lose.mp3',
-// };
- 
+// API settings
+export const POKEMON_API_BASE = "https://pokeapi.co/api/v2";
+export const MAX_POKEMON_ID = 898;
+
+export const SHUFFLE_WARNING_SECONDS = 3;
+export const HARD_SHUFFLE_INTERVAL_SECONDS = 30;

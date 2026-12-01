@@ -14,7 +14,7 @@ export function BackTileImage({
       width={size}
       height={size}
       fill={color}
-      className={`$className || ''} max-w-full max-h-full`}
+      className={`${className || ''} max-w-full max-h-full`}
      viewBox="0 0 2400.000000 3100.000000" // keep your SVG's viewBox
       xmlns="http://www.w3.org/2000/svg"
      preserveAspectRatio="xMidYMid meet"

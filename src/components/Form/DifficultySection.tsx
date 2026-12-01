@@ -1,149 +1,138 @@
-
-import {type  UseFormRegister, type FieldErrors } from "react-hook-form";
-import { type IPlayerInfo } from "../../types/gameType";
-import {DIFFICULTY_SETTINGS } from "../../constants/gameConstants"
+import { type FieldErrors, type UseFormRegister } from "react-hook-form";
+import { DIFFICULTY_SETTINGS } from "../../constants/gameConstants";
+import { type Difficulty, type IPlayerInfo } from "../../types/gameType";
+import { formatSecondsToClock } from "../../utils/gameUtils";
+import { AlertIcon, GridMatrixIcon } from "../UI/Icons";
 
 interface DifficultySectionProps {
   register: UseFormRegister<IPlayerInfo>;
   errors: FieldErrors<IPlayerInfo>;
   isLoading: boolean;
+  isLocked?: boolean;
 }
 
-export const DifficultySection = ({register,errors,isLoading}: DifficultySectionProps) => {
-    
-   
+const DIFFICULTY_META: {
+  key: Difficulty;
+  label: string;
+  image: string;
+  gridCols: number;
+  gridRows: number;
+  accentChecked: string;
+  accentHover: string;
+  badgeText: string;
+}[] = [
+  {
+    key: "easy",
+    label: "Easy",
+    image: "/images/16.svg",
+    gridCols: 4,
+    gridRows: 3,
+    accentChecked:
+      "peer-checked:border-emerald-400 peer-checked:bg-emerald-950/40 peer-checked:shadow-[0_4px_0_rgba(16,185,129,0.35)]",
+    accentHover: "hover:border-emerald-500/60",
+    badgeText: "No flip timer",
+  },
+  {
+    key: "medium",
+    label: "Medium",
+    image: "/images/14.svg",
+    gridCols: 4,
+    gridRows: 4,
+    accentChecked:
+      "peer-checked:border-amber-400 peer-checked:bg-amber-950/35 peer-checked:shadow-[0_4px_0_rgba(245,158,11,0.35)]",
+    accentHover: "hover:border-amber-500/60",
+    badgeText: "6s flip · 1 shuffle",
+  },
+  {
+    key: "hard",
+    label: "Hard",
+    image: "/images/pokemon-p2-87.svg",
+    gridCols: 5,
+    gridRows: 4,
+    accentChecked:
+      "peer-checked:border-rose-400 peer-checked:bg-rose-950/40 peer-checked:shadow-[0_4px_0_rgba(244,63,94,0.35)]",
+    accentHover: "hover:border-rose-500/60",
+    badgeText: "4s flip · 30s shuffle",
+  },
+];
 
-    return (
-        <>{/* Difficulty Selection */}
-            <div className="space-y-3">
-                <label className="text-sm font-semibold text-[#D4742a] flex items-center gap-2">
-                    <span>🎯</span> Choose Difficulty
-                </label>
+export const DifficultySection = ({
+  register,
+  errors,
+  isLoading,
+  isLocked = false,
+}: DifficultySectionProps) => {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+          Difficulty
+        </label>
+        {isLocked && (
+          <span className="text-[11px] font-medium text-amber-300">
+            Locked to Hard for Daily Challenge
+          </span>
+        )}
+      </div>
 
-                <div className="relative bg-white/5 backdrop-blur-md rounded-2xl p-3 border-2 border-purple-900/30 shadow-xl">
-    
-                    {/* MOBILE — stacked list, horizontal rows */}
-                    <div className="flex flex-col gap-2 md:hidden">
-      
-                        {/* EASY */}
-                        <label className="cursor-pointer group ">
-                              <input
-                                type="radio"
-                                value="easy"
-                                {...register("difficulty")}
-                                disabled={isLoading}
-                                className="peer sr-only"
-                            />
-                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-green-900 hover:bg-green-700/0 transition-all peer-checked:bg-green-800">
-                               
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 ${
+          isLocked ? "opacity-50 pointer-events-none" : ""
+        }`}
+      >
+        {DIFFICULTY_META.map((item) => {
+          const cfg = DIFFICULTY_SETTINGS[item.key];
+          return (
+            <label key={item.key} className="cursor-pointer block">
+              <input
+                type="radio"
+                value={item.key}
+                {...register("difficulty")}
+                disabled={isLoading || isLocked}
+                className="peer sr-only"
+              />
 
-                            <img src="/images/16.svg" className="w-10 h-10" />
-
-                            <div className="flex flex-col">
-                                <span className="text-white font-bold text-sm">Easy</span>
-                                
-                            </div>
-                           
-                            <div className="flex flex-col">
-                              <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.easy.pairs * 2} cards</span>
-
-                                
-                            </div>
-                           </div>
-                        </label>
-
-                        {/* MEDIUM */}
-                        <label className="cursor-pointer group ">
-                            <input
-                                type="radio"
-                                value="medium"
-                                {...register("difficulty")}
-                                disabled={isLoading}
-                                className="peer sr-only"
-                            />
-                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-yellow-500/5 border border-yellow-500  hover:border-yellow-700 hover:bg-yellow-700/20 transition-all peer-checked:bg-yellow-700">
-                                
-
-                            <img src="/images/14.svg" className="w-10 h-10" />
- <div className="flex flex-col">
-                                <span className="text-white font-bold text-sm">Medium</span>
-                                
-                            </div>
-                           
-                            <div className="flex flex-col">
-                              <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.medium.pairs * 2} cards</span>
-
-                                
-                            </div>
-                            </div>
-                        </label>
-
-                        {/* HARD */}
-                        <label className="cursor-pointer group ">
-                            <input
-                                type="radio"
-                                value="hard"
-                                {...register("difficulty")}
-                                disabled={isLoading}
-                                className="peer sr-only"
-                            />
-                            <div className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white/5 border border-purple-900/20  hover:border-red-900 hover:bg-red-700/10 transition-all peer-checked:bg-red-900"> <img src="/images/pokemon-p2-87.svg"className="w-10 h-10" />
-
-                            <div className="flex flex-col">
-                                <span className="text-white font-bold text-sm">Hard</span>
-                                
-                            </div>
-
-                           <div className="flex flex-col">
-                                
-                                <span className="text-[11px] text-white/60">{DIFFICULTY_SETTINGS.hard.pairs * 2}  cards</span>
-                            </div></div>
-
-                           
-                        </label>
-
-                    </div>
-
-                    {/* DESKTOP — original 3 column cards */}
-                    <div className="hidden md:grid grid-cols-3 gap-3">
-                        <label className="relative cursor-pointer group   ">
-                            <input type="radio" value="easy" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
-                            <div className="difficulty-card peer-checked:difficulty-easy hover:border-green-500 hover:bg-green-700/10 ">
-                                <img src="/images/16.svg" className="w-16 h-16 mx-auto mb-2" />
-                                <div className="font-bold text-white text-sm drop-shadow">Easy</div>
-                                <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.easy.pairs * 2}  cards</div>
-                            </div>
-                        </label>
-
-                        <label className="relative cursor-pointer group">
-                            <input type="radio" value="medium" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
-                            <div className="difficulty-card peer-checked:difficulty-medium hover:border-yellow-500 hover:bg-yellow-700/10 ">
-                                <img src="/images/14.svg" className="w-16 h-16 mx-auto mb-2" />
-                                <div className="font-bold text-white text-sm drop-shadow">Medium</div>
-                                <div className="text-[10px] text-white/60" >{DIFFICULTY_SETTINGS.medium.pairs * 2}  cards</div>
-                            </div>
-                        </label>
-
-                        <label className="relative cursor-pointer group">
-                            <input type="radio" value="hard" {...register("difficulty")} disabled={isLoading} className="peer sr-only" />
-                            <div className="difficulty-card peer-checked:difficulty-hard hover:border-red-500 hover:bg-red-700/10  ">
-                                <img src="/images/pokemon-p2-87.svg" className="w-16 h-16 mx-auto mb-2" />
-                                <div className="font-bold text-white text-sm drop-shadow">Hard</div>
-                                <div className="text-[10px] text-white/60">{DIFFICULTY_SETTINGS.hard.pairs * 2} cards</div>
-                            </div>
-                        </label>
-                    </div>
+              <div
+                className={`h-full rounded-lg bg-[#110d1b]/90 border-2 border-white/10 p-3.5 sm:p-4 transition-all flex sm:flex-col items-center sm:items-stretch justify-between gap-3 ${item.accentHover} ${item.accentChecked}`}
+              >
+                {/* Top row: artwork + grid diagram */}
+                <div className="flex items-center sm:justify-between gap-3 w-auto sm:w-full">
+                  <img
+                    src={item.image}
+                    alt={item.label}
+                    className="w-10 h-10 sm:w-12 sm:h-12 object-contain"
+                  />
+                  <div className="hidden sm:flex items-center justify-center p-1.5 rounded bg-white/5 text-slate-300">
+                    <GridMatrixIcon cols={item.gridCols} rows={item.gridRows} />
+                  </div>
                 </div>
 
-                {/* Errors */}
-                {errors.difficulty && (
-                    <div className="mt-2 px-4 py-2 bg-red-500/20 backdrop-blur-sm border border-red-400/50 rounded-lg">
-                        <p className="text-sm text-white font-medium flex items-center gap-2">
-                            <span>⚠️</span>
-                            {errors.difficulty.message}
-                        </p>
-                    </div>
-                )}
-            </div>
-        </>)
-}
+                {/* Label & Specs */}
+                <div className="flex-1 sm:flex-none text-left">
+                  <div className="font-display text-base sm:text-lg font-bold text-white leading-tight">
+                    {item.label}
+                  </div>
+                  <div className="text-xs text-slate-400 tabular-nums mt-0.5">
+                    {cfg.pairs * 2} cards · {formatSecondsToClock(cfg.timeLimit)}
+                  </div>
+                </div>
+
+                {/* Rule tag */}
+                <div className="text-[11px] font-medium text-slate-300/90 sm:pt-2 sm:border-t sm:border-white/10 whitespace-nowrap">
+                  {item.badgeText}
+                </div>
+              </div>
+            </label>
+          );
+        })}
+      </div>
+
+      {errors.difficulty && (
+        <p className="text-xs text-rose-400 font-medium flex items-center gap-1.5">
+          <AlertIcon size={14} />
+          <span>{errors.difficulty.message}</span>
+        </p>
+      )}
+    </div>
+  );
+};
