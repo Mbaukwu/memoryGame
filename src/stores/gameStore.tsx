@@ -5,29 +5,18 @@ import {
   HARD_SHUFFLE_INTERVAL_SECONDS,
   SHUFFLE_WARNING_SECONDS,
 } from "../constants/gameConstants";
-import { type ICard, type IGameState } from "../types/gameType";
+import { type IGameState } from "../types/gameType";
 import {
+  areCardsMatching,
   createGameCards,
   createSeededRng,
-  getTodayDateKey,
   shuffleCards,
-} from "../utils/gameUtils";
+  shuffleUnmatchedOnly,
+} from "../utils/gameLogic";
+import { getTodayDateKey } from "../utils/gameUtils";
 import { getPokemon } from "../utils/getPokemon";
 import { soundManager } from "../utils/soundUtils";
-import {
-  loadDailyAttempt,
-  loadGenerationPreference,
-  loadPlayerName,
-  loadSoundPreference,
-  saveDailyAttempt,
-  saveGenerationPreference,
-  savePlayerName,
-  saveScore,
-  saveSoundPreference,
-} from "../utils/storageUtils";
-
-const initialSoundEnabled = loadSoundPreference();
-soundManager.setEnabled(initialSoundEnabled);
+import { useTrainerStore } from "./trainerStore";
 
 let matchTimeoutId: ReturnType<typeof setTimeout> | null = null;
 let shakeTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -67,43 +56,10 @@ function clearAllPendingTimers(): void {
   }
 }
 
-function persistEndGameScore(state: IGameState, result: "won" | "lost", timeLeft: number): void {
-  const timeUsed = Math.max(0, state.timeLimit - timeLeft);
-
-  saveScore({
-    id: state.gameId,
-    playerName: state.playerName,
-    difficulty: state.difficulty,
-    generation: state.generation,
-    gameMode: state.gameMode,
-    moves: state.moves,
-    matches: result === "won" ? DIFFICULTY_SETTINGS[state.difficulty].pairs : state.matches,
-    result,
-    timeUsed,
-    date: new Date().toISOString(),
-  });
-
-  if (state.gameMode === "daily") {
-    const todayKey = getTodayDateKey();
-    if (!loadDailyAttempt(todayKey)) {
-      saveDailyAttempt({
-        dateKey: todayKey,
-        completed: true,
-        result,
-        moves: state.moves,
-        timeLeft,
-        playerName: state.playerName,
-      });
-    }
-  }
-}
-
 export const useGameStore = create<IGameState>((set, get) => ({
   gameId: 0,
-  playerName: loadPlayerName(),
   difficulty: "medium",
-  generation: loadGenerationPreference(),
-  soundEnabled: initialSoundEnabled,
+  generation: useTrainerStore.getState().selectedGeneration,
   gameMode: "classic",
 
   gameStatus: "setup",
@@ -123,26 +79,18 @@ export const useGameStore = create<IGameState>((set, get) => ({
 
   isLoading: false,
   error: null,
+  lastRewards: null,
 
-  setPlayerInfo: (info) => {
+  configureGame: ({ difficulty, generation, gameMode }) => {
     clearAllPendingTimers();
-    const isDaily = info.gameMode === "daily";
-    const effectiveDifficulty = isDaily ? "hard" : info.difficulty;
-    const effectiveGeneration = isDaily ? "all" : info.generation;
+    const isDaily = gameMode === "daily";
+    const effectiveDifficulty = isDaily ? "hard" : difficulty;
+    const effectiveGeneration = isDaily ? "all" : generation;
     const { timeLimit } = DIFFICULTY_SETTINGS[effectiveDifficulty];
 
-    savePlayerName(info.name.trim());
-    saveSoundPreference(info.soundEnabled);
-    if (!isDaily) {
-      saveGenerationPreference(effectiveGeneration);
-    }
-    soundManager.setEnabled(info.soundEnabled);
-
     set({
-      playerName: info.name.trim(),
       difficulty: effectiveDifficulty,
       generation: effectiveGeneration,
-      soundEnabled: info.soundEnabled,
       gameMode: isDaily ? "daily" : "classic",
       timeLimit,
       gameStatus: "setup",
@@ -157,13 +105,8 @@ export const useGameStore = create<IGameState>((set, get) => ({
       isShuffling: false,
       hasDoneHalfwayShuffle: false,
       error: null,
+      lastRewards: null,
     });
-  },
-
-  setSoundEnabled: (enabled) => {
-    saveSoundPreference(enabled);
-    soundManager.setEnabled(enabled);
-    set({ soundEnabled: enabled });
   },
 
   startGame: async () => {
@@ -188,11 +131,14 @@ export const useGameStore = create<IGameState>((set, get) => ({
       shuffleCountdown: null,
       isShuffling: false,
       hasDoneHalfwayShuffle: false,
+      lastRewards: null,
     });
 
     try {
       const genConfig = isDaily ? GENERATION_CONFIG.all : GENERATION_CONFIG[generation];
-      const rng = isDaily ? createSeededRng(`memory-monsters-${getTodayDateKey()}`) : Math.random;
+      const rng = isDaily
+        ? createSeededRng(`memory-monsters-${getTodayDateKey()}`)
+        : Math.random;
 
       const pokemonList = await getPokemon(pairs, {
         minId: genConfig.minId,
@@ -216,7 +162,8 @@ export const useGameStore = create<IGameState>((set, get) => ({
         error: null,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to load Pokémon cards.";
+      const message =
+        error instanceof Error ? error.message : "Failed to load Pokémon cards.";
       console.error("Error fetching Pokémon:", error);
       set({ isLoading: false, error: message });
     }
@@ -295,7 +242,7 @@ export const useGameStore = create<IGameState>((set, get) => ({
     const firstCard = updatedCards.find((c) => c.id === firstId);
     const secondCard = updatedCards.find((c) => c.id === secondId);
 
-    if (firstCard && secondCard && firstCard.pokemonId === secondCard.pokemonId) {
+    if (areCardsMatching(firstCard, secondCard)) {
       matchTimeoutId = setTimeout(() => {
         matchTimeoutId = null;
         const currentState = get();
@@ -309,10 +256,23 @@ export const useGameStore = create<IGameState>((set, get) => ({
         const { pairs } = DIFFICULTY_SETTINGS[currentState.difficulty];
         const didWin = newMatches === pairs;
 
+        let rewards = currentState.lastRewards;
         if (didWin) {
           clearAllPendingTimers();
           soundManager.playVictory();
-          persistEndGameScore(currentState, "won", currentState.timer);
+          rewards = useTrainerStore.getState().recordCompletedMatch({
+            gameId: currentState.gameId,
+            difficulty: currentState.difficulty,
+            generation: currentState.generation,
+            gameMode: currentState.gameMode,
+            result: "won",
+            moves: currentState.moves,
+            matches: newMatches,
+            timeRemaining: currentState.timer,
+            timeLimit: currentState.timeLimit,
+            cards: matchedCards,
+            dateKey: getTodayDateKey(),
+          });
         } else {
           soundManager.playMatch();
           sparkleTimeoutId = setTimeout(() => {
@@ -331,10 +291,10 @@ export const useGameStore = create<IGameState>((set, get) => ({
           matches: newMatches,
           shuffleCountdown: didWin ? null : currentState.shuffleCountdown,
           gameStatus: didWin ? "won" : currentState.gameStatus,
+          lastRewards: rewards,
         });
       }, 450);
     } else {
-      // Trigger mismatch shake before flipping back
       shakeTimeoutId = setTimeout(() => {
         shakeTimeoutId = null;
         soundManager.playMismatch();
@@ -373,27 +333,8 @@ export const useGameStore = create<IGameState>((set, get) => ({
       mismatchTimeoutId = null;
     }
 
-    const unmatchedIndices: number[] = [];
-    const unmatchedCards: ICard[] = [];
-
-    state.cards.forEach((card, index) => {
-      if (!card.isMatched) {
-        unmatchedIndices.push(index);
-        unmatchedCards.push({
-          ...card,
-          isFlipped: false,
-          isMismatched: false,
-        });
-      }
-    });
-
-    if (unmatchedCards.length < 4) return;
-
-    const shuffledUnmatched = shuffleCards(unmatchedCards);
-    const nextCards = [...state.cards];
-    unmatchedIndices.forEach((boardIndex, idx) => {
-      nextCards[boardIndex] = shuffledUnmatched[idx];
-    });
+    const nextCards = shuffleUnmatchedOnly(state.cards);
+    if (nextCards === state.cards) return;
 
     soundManager.playShuffleExecute();
 
@@ -424,7 +365,19 @@ export const useGameStore = create<IGameState>((set, get) => ({
     if (newTimer <= 0) {
       clearAllPendingTimers();
       soundManager.playGameOver();
-      persistEndGameScore(state, "lost", 0);
+      useTrainerStore.getState().recordCompletedMatch({
+        gameId: state.gameId,
+        difficulty: state.difficulty,
+        generation: state.generation,
+        gameMode: state.gameMode,
+        result: "lost",
+        moves: state.moves,
+        matches: state.matches,
+        timeRemaining: 0,
+        timeLimit: state.timeLimit,
+        cards: state.cards,
+        dateKey: getTodayDateKey(),
+      });
       set({
         timer: 0,
         gameStatus: "lost",
@@ -483,7 +436,7 @@ export const useGameStore = create<IGameState>((set, get) => ({
 
   resetGame: () => {
     clearAllPendingTimers();
-    const { playerName, difficulty, generation, soundEnabled, gameMode } = get();
+    const { difficulty, generation, gameMode } = get();
     const { timeLimit } = DIFFICULTY_SETTINGS[difficulty];
 
     set({
@@ -501,10 +454,9 @@ export const useGameStore = create<IGameState>((set, get) => ({
       hasDoneHalfwayShuffle: false,
       isLoading: false,
       error: null,
-      playerName,
+      lastRewards: null,
       difficulty,
       generation,
-      soundEnabled,
       gameMode,
     });
   },

@@ -1,8 +1,10 @@
 export interface IPokemon {
-    id: number;
-    name: string;
-    sprite: string;
+  id: number;
+  name: string;
+  sprite: string;
+  shinySprite?: string;
 }
+
 export type Difficulty = "easy" | "medium" | "hard";
 
 export type PokemonGeneration = "gen1" | "gen2" | "gen3" | "all";
@@ -49,6 +51,49 @@ export interface ISavedScore {
   timeUsed: number;
   date: string;
   result: "won" | "lost";
+  stars?: 1 | 2 | 3;
+  xpEarned?: number;
+}
+
+export interface IDailyChallengeRecord {
+  dateKey: string;
+  completed: boolean;
+  result: "won" | "lost";
+  moves: number;
+  timeLeft: number;
+  playerName: string;
+}
+
+export interface IDailyStreak {
+  current: number;
+  best: number;
+  lastWinDate: string | null;
+}
+
+export interface IPokedexProgress {
+  caughtIds: number[];
+  shinyIds: number[];
+}
+
+export interface ITrainerProfile {
+  playerKey: string;
+  displayName: string;
+  scores: ISavedScore[];
+  totalWins: number;
+  totalLosses: number;
+  xp: number;
+  dailyStreak: IDailyStreak;
+  dailyAttempts: Record<string, IDailyChallengeRecord>;
+  pokedex: IPokedexProgress;
+}
+
+export interface IMatchRewardSummary {
+  stars: 1 | 2 | 3;
+  xpEarned: number;
+  streakCurrent: number;
+  streakBest: number;
+  newlyCaughtIds: number[];
+  shinyUnlockedId: number | null;
 }
 
 export interface IPlayerSummary {
@@ -62,15 +107,6 @@ export interface IPlayerSummary {
   fewestMoves: number | null;
 }
 
-export interface IDailyChallengeRecord {
-  dateKey: string;
-  completed: boolean;
-  result: "won" | "lost";
-  moves: number;
-  timeLeft: number;
-  playerName: string;
-}
-
 export type CardProps = {
   card: ICard;
   onClick: (cardId: string) => void;
@@ -81,41 +117,36 @@ export type CardProps = {
 };
 
 export interface IGameState {
-  // player info
   gameId: number;
-  playerName: string;
   difficulty: Difficulty;
   generation: PokemonGeneration;
-  soundEnabled: boolean;
   gameMode: GameMode;
 
-  // GameState
   gameStatus: GameStatus;
   cards: ICard[];
   flippedCards: string[];
   moves: number;
   matches: number;
 
-  // timer
   timer: number;
   timeLimit: number;
 
-  // flip countdown timer (Feature 5)
   flipTimerRemaining: number;
   flipTimerTotal: number;
 
-  // mid-game shuffle (Feature 1)
   shuffleCountdown: number | null;
   isShuffling: boolean;
   hasDoneHalfwayShuffle: boolean;
 
-  // Loading & errors
   isLoading: boolean;
   error: string | null;
+  lastRewards: IMatchRewardSummary | null;
 
-  // Action functions
-  setPlayerInfo: (info: IPlayerInfo) => void;
-  setSoundEnabled: (enabled: boolean) => void;
+  configureGame: (config: {
+    difficulty: Difficulty;
+    generation: PokemonGeneration;
+    gameMode: GameMode;
+  }) => void;
   startGame: () => Promise<void>;
   flipCard: (cardId: string) => void;
   decrementTimer: () => void;

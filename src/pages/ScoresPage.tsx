@@ -1,16 +1,5 @@
 import { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { GENERATION_CONFIG } from "../constants/gameConstants";
-import { useGameStore } from "../stores/gameStore";
-import { type ISavedScore, type PokemonGeneration } from "../types/gameType";
-import { formatSecondsToClock } from "../utils/gameUtils";
-import {
-  clearAllScores,
-  clearPlayerScores,
-  getPlayerSummaries,
-  loadScores,
-  normalizePlayerKey,
-} from "../utils/storageUtils";
 import Background from "../components/UI/Background";
 import {
   ArrowLeftIcon,
@@ -18,29 +7,63 @@ import {
   TrashIcon,
   TrophyIcon,
 } from "../components/UI/Icons";
+import { GENERATION_CONFIG } from "../constants/gameConstants";
+import { useTrainerStore } from "../stores/trainerStore";
+import {
+  type IPlayerSummary,
+  type ISavedScore,
+  type PokemonGeneration,
+} from "../types/gameType";
+import { formatSecondsToClock } from "../utils/gameUtils";
 
 type DifficultyFilter = "all" | "easy" | "medium" | "hard";
 
 export const ScoresPage = memo(() => {
   const navigate = useNavigate();
-  const activePlayerName = useGameStore((state) => state.playerName);
 
-  const [scores, setScores] = useState<ISavedScore[]>(() => loadScores());
+  const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
+  const profiles = useTrainerStore((state) => state.profiles);
+  const clearProfileScores = useTrainerStore((state) => state.clearProfileScores);
+  const clearAllScores = useTrainerStore((state) => state.clearAllScores);
+
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>("all");
-
-  const playerSummaries = useMemo(() => getPlayerSummaries(scores), [scores]);
-
-  // Default to active player if they have records, otherwise "all"
   const [selectedPlayerKey, setSelectedPlayerKey] = useState<string>(() => {
-    const activeKey = activePlayerName ? normalizePlayerKey(activePlayerName) : "";
-    const initialScores = loadScores();
-    const hasActive =
-      activeKey &&
-      initialScores.some(
-        (s) => (s.playerKey || normalizePlayerKey(s.playerName)) === activeKey
-      );
-    return hasActive ? activeKey : "all";
+    if (activePlayerKey && profiles[activePlayerKey]?.scores?.length) {
+      return activePlayerKey;
+    }
+    return "all";
   });
+
+  const playerSummaries = useMemo<IPlayerSummary[]>(() => {
+    return Object.values(profiles)
+      .filter((p) => p.scores.length > 0 || p.totalWins > 0 || p.totalLosses > 0)
+      .map((profile) => {
+        const winsList = profile.scores.filter((s) => s.result === "won");
+        const wins = Math.max(profile.totalWins, winsList.length);
+        const losses = Math.max(
+          profile.totalLosses,
+          profile.scores.filter((s) => s.result === "lost").length
+        );
+        const totalGames = wins + losses;
+        const winRate = totalGames > 0 ? Math.round((wins / totalGames) * 100) : 0;
+        const bestTime =
+          winsList.length > 0 ? Math.min(...winsList.map((s) => s.timeUsed)) : null;
+        const fewestMoves =
+          winsList.length > 0 ? Math.min(...winsList.map((s) => s.moves)) : null;
+
+        return {
+          playerKey: profile.playerKey,
+          displayName: profile.displayName,
+          wins,
+          losses,
+          totalGames,
+          winRate,
+          bestTime,
+          fewestMoves,
+        };
+      })
+      .sort((a, b) => b.wins - a.wins || b.totalGames - a.totalGames);
+  }, [profiles]);
 
   const effectivePlayerKey = useMemo(() => {
     if (selectedPlayerKey === "all") return "all";
@@ -48,13 +71,14 @@ export const ScoresPage = memo(() => {
     return exists ? selectedPlayerKey : "all";
   }, [selectedPlayerKey, playerSummaries]);
 
+  const allScores = useMemo<ISavedScore[]>(() => {
+    return Object.values(profiles).flatMap((p) => p.scores);
+  }, [profiles]);
+
   const playerScopedScores = useMemo(() => {
-    return scores.filter((s) => {
-      if (effectivePlayerKey === "all") return true;
-      const key = s.playerKey || normalizePlayerKey(s.playerName);
-      return key === effectivePlayerKey;
-    });
-  }, [scores, effectivePlayerKey]);
+    if (effectivePlayerKey === "all") return allScores;
+    return profiles[effectivePlayerKey]?.scores ?? [];
+  }, [allScores, profiles, effectivePlayerKey]);
 
   const filteredScores = useMemo(() => {
     return playerScopedScores
@@ -83,9 +107,8 @@ export const ScoresPage = memo(() => {
     if (effectivePlayerKey === "all") {
       clearAllScores();
     } else {
-      clearPlayerScores(effectivePlayerKey);
+      clearProfileScores(effectivePlayerKey);
     }
-    setScores(loadScores());
   };
 
   return (
@@ -134,22 +157,24 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => setSelectedPlayerKey("all")}
-                className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors ${effectivePlayerKey === "all"
+                className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors ${
+                  effectivePlayerKey === "all"
                     ? "bg-purple-600/35 border-purple-400 text-white"
                     : "bg-[#100c18] border-white/10 text-slate-300 hover:border-white/25"
-                  }`}
+                }`}
               >
-                All Trainers ({scores.length})
+                All Trainers ({allScores.length})
               </button>
               {playerSummaries.map((player) => (
                 <button
                   key={player.playerKey}
                   type="button"
                   onClick={() => setSelectedPlayerKey(player.playerKey)}
-                  className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors capitalize ${effectivePlayerKey === player.playerKey
+                  className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors capitalize ${
+                    effectivePlayerKey === player.playerKey
                       ? "bg-[#D4742a]/25 border-[#D4742a] text-white"
                       : "bg-[#100c18] border-white/10 text-slate-300 hover:border-white/25"
-                    }`}
+                  }`}
                 >
                   {player.displayName} ({player.wins}W - {player.losses}L)
                 </button>
@@ -213,10 +238,11 @@ export const ScoresPage = memo(() => {
                 key={tab}
                 type="button"
                 onClick={() => setDifficultyFilter(tab)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-colors ${difficultyFilter === tab
+                className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-colors ${
+                  difficultyFilter === tab
                     ? "bg-white/15 border-white/40 text-white"
                     : "bg-transparent border-white/10 text-slate-400 hover:text-white"
-                  }`}
+                }`}
               >
                 {tab}
               </button>
@@ -237,7 +263,7 @@ export const ScoresPage = memo(() => {
                 {filteredScores.map((score) => {
                   const genLabel =
                     score.generation &&
-                      GENERATION_CONFIG[score.generation as PokemonGeneration]
+                    GENERATION_CONFIG[score.generation as PokemonGeneration]
                       ? GENERATION_CONFIG[score.generation as PokemonGeneration].label
                       : null;
 
@@ -248,10 +274,11 @@ export const ScoresPage = memo(() => {
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide border ${score.result === "won"
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide border ${
+                            score.result === "won"
                               ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                               : "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                            }`}
+                          }`}
                         >
                           {score.result === "won" ? "Win" : "Loss"}
                         </span>

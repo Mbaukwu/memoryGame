@@ -1,0 +1,311 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { DIFFICULTY_SETTINGS } from "../constants/gameConstants";
+import {
+  type Difficulty,
+  type GameMode,
+  type ICard,
+  type IDailyChallengeRecord,
+  type IMatchRewardSummary,
+  type ISavedScore,
+  type ITrainerProfile,
+  type PokemonGeneration,
+} from "../types/gameType";
+import {
+  calculateWinRewards,
+  computeNextDailyStreak,
+  createSeededRng,
+  normalizePlayerKey,
+  pickDailyShinyUnlock,
+} from "../utils/gameLogic";
+import { soundManager } from "../utils/soundUtils";
+import {
+  createEmptyProfile,
+  migrateLegacyStorage,
+} from "../utils/storageMigration";
+
+export const TRAINER_STORE_KEY = "memoryMonsters_trainerStore";
+
+interface ITrainerStoreState {
+  hasHydrated: boolean;
+  activePlayerKey: string;
+  soundEnabled: boolean;
+  selectedGeneration: PokemonGeneration;
+  profiles: Record<string, ITrainerProfile>;
+
+  setHasHydrated: (hydrated: boolean) => void;
+  setActiveProfile: (playerName: string) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setSelectedGeneration: (generation: PokemonGeneration) => void;
+  getActiveProfile: () => ITrainerProfile | null;
+  getDailyAttempt: (dateKey: string, playerName?: string) => IDailyChallengeRecord | null;
+  recordCompletedMatch: (params: {
+    gameId: number;
+    difficulty: Difficulty;
+    generation: PokemonGeneration;
+    gameMode: GameMode;
+    result: "won" | "lost";
+    moves: number;
+    matches: number;
+    timeRemaining: number;
+    timeLimit: number;
+    cards: ICard[];
+    dateKey: string;
+  }) => IMatchRewardSummary | null;
+  clearProfileScores: (playerKey: string) => void;
+  clearAllScores: () => void;
+}
+
+const initialMigrated = (() => {
+  if (typeof window === "undefined") {
+    return migrateLegacyStorage(null);
+  }
+  try {
+    // Only import legacy keys if the unified persist key does not exist yet
+    if (!window.localStorage.getItem(TRAINER_STORE_KEY)) {
+      return migrateLegacyStorage(window.localStorage);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return migrateLegacyStorage(null);
+})();
+
+soundManager.setEnabled(initialMigrated.soundEnabled);
+
+export const useTrainerStore = create<ITrainerStoreState>()(
+  persist(
+    (set, get) => ({
+      hasHydrated: typeof window === "undefined",
+      activePlayerKey: initialMigrated.activePlayerKey,
+      soundEnabled: initialMigrated.soundEnabled,
+      selectedGeneration: initialMigrated.selectedGeneration,
+      profiles: initialMigrated.profiles,
+
+      setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
+
+      setActiveProfile: (playerName) => {
+        const trimmed = playerName.trim();
+        const key = normalizePlayerKey(trimmed);
+        if (!key) return;
+
+        set((state) => {
+          const existing = state.profiles[key];
+          const nextProfile: ITrainerProfile = existing
+            ? { ...existing, displayName: trimmed }
+            : createEmptyProfile(trimmed);
+
+          return {
+            activePlayerKey: key,
+            profiles: {
+              ...state.profiles,
+              [key]: nextProfile,
+            },
+          };
+        });
+      },
+
+      setSoundEnabled: (enabled) => {
+        soundManager.setEnabled(enabled);
+        set({ soundEnabled: enabled });
+      },
+
+      setSelectedGeneration: (generation) => {
+        set({ selectedGeneration: generation });
+      },
+
+      getActiveProfile: () => {
+        const { activePlayerKey, profiles } = get();
+        if (!activePlayerKey) return null;
+        return profiles[activePlayerKey] ?? null;
+      },
+
+      getDailyAttempt: (dateKey, playerName) => {
+        const { activePlayerKey, profiles } = get();
+        const key = playerName ? normalizePlayerKey(playerName) : activePlayerKey;
+        if (!key) return null;
+        return profiles[key]?.dailyAttempts?.[dateKey] ?? null;
+      },
+
+      recordCompletedMatch: (params) => {
+        const {
+          gameId,
+          difficulty,
+          generation,
+          gameMode,
+          result,
+          moves,
+          matches,
+          timeRemaining,
+          timeLimit,
+          cards,
+          dateKey,
+        } = params;
+
+        const state = get();
+        const key = state.activePlayerKey;
+        if (!key) return null;
+
+        const currentProfile = state.profiles[key] ?? createEmptyProfile(key);
+        const { pairs } = DIFFICULTY_SETTINGS[difficulty];
+        const timeUsed = Math.max(0, timeLimit - timeRemaining);
+
+        let rewardsSummary: IMatchRewardSummary | null = null;
+        let nextStreak = currentProfile.dailyStreak;
+        let nextXp = currentProfile.xp;
+        const caughtSet = new Set(currentProfile.pokedex.caughtIds);
+        const shinySet = new Set(currentProfile.pokedex.shinyIds);
+        let scoreStars: 1 | 2 | 3 | undefined;
+        let scoreXp: number | undefined;
+
+        if (result === "won") {
+          const { stars, xpEarned } = calculateWinRewards({
+            difficulty,
+            gameMode,
+            timeRemaining,
+            timeLimit,
+            moves,
+            pairs,
+          });
+          scoreStars = stars;
+          scoreXp = xpEarned;
+          nextXp += xpEarned;
+
+          const newlyCaughtIds: number[] = [];
+          const matchedIds = Array.from(new Set(cards.map((c) => c.pokemonId)));
+          for (const id of matchedIds) {
+            if (!caughtSet.has(id)) {
+              caughtSet.add(id);
+              newlyCaughtIds.push(id);
+            }
+          }
+
+          let shinyUnlockedId: number | null = null;
+          if (gameMode === "daily") {
+            nextStreak = computeNextDailyStreak(currentProfile.dailyStreak, dateKey);
+            shinyUnlockedId = pickDailyShinyUnlock({
+              cards,
+              existingShinyIds: currentProfile.pokedex.shinyIds,
+              rng: createSeededRng(`shiny-${dateKey}-${key}`),
+            });
+            if (shinyUnlockedId !== null) {
+              shinySet.add(shinyUnlockedId);
+            }
+          }
+
+          rewardsSummary = {
+            stars,
+            xpEarned,
+            streakCurrent: nextStreak.current,
+            streakBest: nextStreak.best,
+            newlyCaughtIds,
+            shinyUnlockedId,
+          };
+        } else if (gameMode === "daily") {
+          // Reset active streak if Daily Challenge was attempted and lost?
+          // Wait: only update streak on wins; keep lastWinDate untouched so missed win won't falsely increment
+          nextStreak = currentProfile.dailyStreak;
+        }
+
+        const newScore: ISavedScore = {
+          id: gameId || Date.now(),
+          playerName: currentProfile.displayName,
+          playerKey: key,
+          difficulty,
+          generation,
+          gameMode,
+          moves,
+          matches: result === "won" ? pairs : matches,
+          timeUsed,
+          date: new Date().toISOString(),
+          result,
+          stars: scoreStars,
+          xpEarned: scoreXp,
+        };
+
+        const nextDailyAttempts = { ...currentProfile.dailyAttempts };
+        if (gameMode === "daily" && !nextDailyAttempts[dateKey]) {
+          nextDailyAttempts[dateKey] = {
+            dateKey,
+            completed: true,
+            result,
+            moves,
+            timeLeft: timeRemaining,
+            playerName: currentProfile.displayName,
+          };
+        }
+
+        const updatedProfile: ITrainerProfile = {
+          ...currentProfile,
+          scores: [...currentProfile.scores, newScore].slice(-100),
+          totalWins: currentProfile.totalWins + (result === "won" ? 1 : 0),
+          totalLosses: currentProfile.totalLosses + (result === "lost" ? 1 : 0),
+          xp: nextXp,
+          dailyStreak: nextStreak,
+          dailyAttempts: nextDailyAttempts,
+          pokedex: {
+            caughtIds: Array.from(caughtSet),
+            shinyIds: Array.from(shinySet),
+          },
+        };
+
+        set({
+          profiles: {
+            ...state.profiles,
+            [key]: updatedProfile,
+          },
+        });
+
+        return rewardsSummary;
+      },
+
+      clearProfileScores: (playerKey) => {
+        const state = get();
+        const profile = state.profiles[playerKey];
+        if (!profile) return;
+
+        set({
+          profiles: {
+            ...state.profiles,
+            [playerKey]: {
+              ...profile,
+              scores: [],
+              totalWins: 0,
+              totalLosses: 0,
+            },
+          },
+        });
+      },
+
+      clearAllScores: () => {
+        const state = get();
+        const clearedProfiles: Record<string, ITrainerProfile> = {};
+        for (const [key, profile] of Object.entries(state.profiles)) {
+          clearedProfiles[key] = {
+            ...profile,
+            scores: [],
+            totalWins: 0,
+            totalLosses: 0,
+          };
+        }
+        set({ profiles: clearedProfiles });
+      },
+    }),
+    {
+      name: TRAINER_STORE_KEY,
+      version: 1,
+      partialize: (state) => ({
+        activePlayerKey: state.activePlayerKey,
+        soundEnabled: state.soundEnabled,
+        selectedGeneration: state.selectedGeneration,
+        profiles: state.profiles,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.setHasHydrated(true);
+          soundManager.setEnabled(state.soundEnabled);
+        }
+      },
+    }
+  )
+);

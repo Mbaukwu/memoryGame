@@ -7,11 +7,16 @@ import { GameStats } from "../components/Game/GameStats";
 import Background from "../components/UI/Background";
 import { AlertIcon } from "../components/UI/Icons";
 import { useGameStore } from "../stores/gameStore";
+import { useTrainerStore } from "../stores/trainerStore";
 
 export const GamePage = memo(() => {
   const navigate = useNavigate();
 
-  const playerName = useGameStore((state) => state.playerName);
+  const hasHydrated = useTrainerStore((state) => state.hasHydrated);
+  const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
+  const profiles = useTrainerStore((state) => state.profiles);
+  const playerName = activePlayerKey ? profiles[activePlayerKey]?.displayName || "" : "";
+
   const startGame = useGameStore((state) => state.startGame);
   const resetGame = useGameStore((state) => state.resetGame);
   const cards = useGameStore((state) => state.cards);
@@ -24,16 +29,17 @@ export const GamePage = memo(() => {
   const flipTimerTotal = useGameStore((state) => state.flipTimerTotal);
   const isShuffling = useGameStore((state) => state.isShuffling);
 
-  // Route guard: redirect home if no player name is set
+  // Route guard: wait for trainer store hydration before redirecting home
   useEffect(() => {
-    if (!playerName.trim()) {
+    if (hasHydrated && !playerName.trim()) {
       navigate("/", { replace: true });
     }
-  }, [playerName, navigate]);
+  }, [hasHydrated, playerName, navigate]);
 
   // Single clean launch when entering /game in setup state
   useEffect(() => {
     if (
+      hasHydrated &&
       playerName.trim() &&
       gameStatus === "setup" &&
       cards.length === 0 &&
@@ -42,9 +48,9 @@ export const GamePage = memo(() => {
     ) {
       void startGame();
     }
-  }, [playerName, gameStatus, cards.length, isLoading, error, startGame]);
+  }, [hasHydrated, playerName, gameStatus, cards.length, isLoading, error, startGame]);
 
-  if (!playerName.trim()) {
+  if (!hasHydrated || !playerName.trim()) {
     return null;
   }
 

@@ -6,9 +6,11 @@ interface IPokeApiResponse {
   name: string;
   sprites: {
     front_default: string | null;
+    front_shiny?: string | null;
     other?: {
       "official-artwork"?: {
         front_default: string | null;
+        front_shiny?: string | null;
       };
     };
   };
@@ -58,12 +60,20 @@ function persistMemoryCache(): void {
   }
 }
 
-function getPokemonSprite(data: IPokeApiResponse): string {
+function getPokemonSprites(data: IPokeApiResponse): {
+  sprite: string;
+  shinySprite: string;
+} {
   const artworkSprite = data.sprites.other?.["official-artwork"]?.front_default;
   const githubArtwork = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${data.id}.png`;
   const defaultSprite = data.sprites.front_default;
+  const sprite = artworkSprite || githubArtwork || defaultSprite || "";
 
-  return artworkSprite || githubArtwork || defaultSprite || "";
+  const officialShiny = data.sprites.other?.["official-artwork"]?.front_shiny;
+  const frontShiny = data.sprites.front_shiny;
+  const shinySprite = officialShiny || frontShiny || sprite;
+
+  return { sprite, shinySprite };
 }
 
 async function fetchPokemonWithRetry(
@@ -77,7 +87,7 @@ async function fetchPokemonWithRetry(
     }
 
     const data = (await response.json()) as IPokeApiResponse;
-    const sprite = getPokemonSprite(data);
+    const { sprite, shinySprite } = getPokemonSprites(data);
     if (!sprite) {
       throw new Error(`No sprite available for Pokémon ${id}`);
     }
@@ -86,6 +96,7 @@ async function fetchPokemonWithRetry(
       id: data.id,
       name: data.name,
       sprite,
+      shinySprite,
     };
 
     memoryCache.set(id, pokemon);

@@ -2,6 +2,7 @@ import { memo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../../constants/gameConstants";
 import { useGameStore } from "../../stores/gameStore";
+import { useTrainerStore } from "../../stores/trainerStore";
 import { formatSecondsToClock } from "../../utils/gameUtils";
 import {
   CalendarIcon,
@@ -22,12 +23,15 @@ export const GameStats = memo(() => {
   const gameMode = useGameStore((state) => state.gameMode);
   const gameStatus = useGameStore((state) => state.gameStatus);
   const timeLimit = useGameStore((state) => state.timeLimit);
-  const soundEnabled = useGameStore((state) => state.soundEnabled);
-  const setSoundEnabled = useGameStore((state) => state.setSoundEnabled);
   const pauseGame = useGameStore((state) => state.pauseGame);
   const resumeGame = useGameStore((state) => state.resumeGame);
   const resetGame = useGameStore((state) => state.resetGame);
-  const playerName = useGameStore((state) => state.playerName);
+
+  const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+  const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
+  const profiles = useTrainerStore((state) => state.profiles);
+  const playerName = activePlayerKey ? profiles[activePlayerKey]?.displayName || "" : "";
 
   const { pairs } = DIFFICULTY_SETTINGS[difficulty];
   const genLabel = GENERATION_CONFIG[generation]?.label ?? "Gen 1";

@@ -1,0 +1,199 @@
+import type {
+  Difficulty,
+  GameMode,
+  ICard,
+  IDailyStreak,
+  IPokemon,
+} from "../types/gameType.ts";
+
+export function normalizePlayerKey(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+export function createGameCards(pokemonList: IPokemon[]): ICard[] {
+  const gameCards: ICard[] = [];
+
+  pokemonList.forEach((pokemon) => {
+    gameCards.push(
+      {
+        id: `${pokemon.id}-a`,
+        pokemonId: pokemon.id,
+        pokemon,
+        isFlipped: false,
+        isMatched: false,
+      },
+      {
+        id: `${pokemon.id}-b`,
+        pokemonId: pokemon.id,
+        pokemon,
+        isFlipped: false,
+        isMatched: false,
+      }
+    );
+  });
+
+  return gameCards;
+}
+
+// Fisher-Yates shuffle supporting optional deterministic PRNG
+export function shuffleCards<T>(cards: T[], rng: () => number = Math.random): T[] {
+  const shuffled = [...cards];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
+export function shuffleUnmatchedOnly(
+  cards: ICard[],
+  rng: () => number = Math.random
+): ICard[] {
+  const unmatchedIndices: number[] = [];
+  const unmatchedCards: ICard[] = [];
+
+  cards.forEach((card, index) => {
+    if (!card.isMatched) {
+      unmatchedIndices.push(index);
+      unmatchedCards.push({
+        ...card,
+        isFlipped: false,
+        isMismatched: false,
+      });
+    }
+  });
+
+  if (unmatchedCards.length < 4) {
+    return cards;
+  }
+
+  const shuffledUnmatched = shuffleCards(unmatchedCards, rng);
+  const nextCards = [...cards];
+  unmatchedIndices.forEach((boardIndex, idx) => {
+    nextCards[boardIndex] = shuffledUnmatched[idx];
+  });
+
+  return nextCards;
+}
+
+export function areCardsMatching(
+  first: ICard | undefined,
+  second: ICard | undefined
+): boolean {
+  if (!first || !second) return false;
+  if (first.id === second.id) return false;
+  return first.pokemonId === second.pokemonId;
+}
+
+export function hashStringToSeed(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+// Mulberry32 deterministic PRNG
+export function createSeededRng(seedInput: string): () => number {
+  let state = hashStringToSeed(seedInput);
+  return () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Parses YYYY-MM-DD into UTC day number so DST transitions never cause off-by-one errors
+export function parseDateKeyToUtcDays(dateKey: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const ms = Date.UTC(year, month - 1, day);
+  return Math.floor(ms / 86_400_000);
+}
+
+export function computeNextDailyStreak(
+  prev: IDailyStreak,
+  todayDateKey: string
+): IDailyStreak {
+  if (prev.lastWinDate === todayDateKey) {
+    return prev;
+  }
+
+  const todayDays = parseDateKeyToUtcDays(todayDateKey);
+  const lastWinDays = prev.lastWinDate ? parseDateKeyToUtcDays(prev.lastWinDate) : null;
+
+  const isConsecutive =
+    todayDays !== null && lastWinDays !== null && todayDays - lastWinDays === 1;
+
+  const nextCurrent = isConsecutive ? prev.current + 1 : 1;
+  const nextBest = Math.max(prev.best, nextCurrent);
+
+  return {
+    current: nextCurrent,
+    best: nextBest,
+    lastWinDate: todayDateKey,
+  };
+}
+
+const BASE_XP_BY_DIFFICULTY: Record<Difficulty, number> = {
+  easy: 100,
+  medium: 160,
+  hard: 240,
+};
+
+export function calculateWinRewards(params: {
+  difficulty: Difficulty;
+  gameMode: GameMode;
+  timeRemaining: number;
+  timeLimit: number;
+  moves: number;
+  pairs: number;
+}): { stars: 1 | 2 | 3; xpEarned: number } {
+  const { difficulty, gameMode, timeRemaining, timeLimit, moves, pairs } = params;
+
+  const safeLimit = Math.max(1, timeLimit);
+  const timeRatio = Math.max(0, Math.min(1, timeRemaining / safeLimit));
+  const accuracy = pairs > 0 ? Math.min(1, pairs / Math.max(moves, pairs)) : 0;
+
+  let stars: 1 | 2 | 3 = 1;
+  if (accuracy >= 0.72 && timeRatio >= 0.35) {
+    stars = 3;
+  } else if (accuracy >= 0.5 || timeRatio >= 0.2) {
+    stars = 2;
+  }
+
+  const baseXp = BASE_XP_BY_DIFFICULTY[difficulty];
+  const timeBonus = Math.round(timeRatio * 100);
+  const accuracyBonus = Math.round(accuracy * 80);
+  const multiplier = gameMode === "daily" ? 2 : 1;
+
+  return {
+    stars,
+    xpEarned: (baseXp + timeBonus + accuracyBonus) * multiplier,
+  };
+}
+
+export function pickDailyShinyUnlock(params: {
+  cards: ICard[];
+  existingShinyIds: number[];
+  rng?: () => number;
+}): number | null {
+  const { cards, existingShinyIds, rng = Math.random } = params;
+  if (cards.length === 0) return null;
+
+  const uniqueIds = Array.from(new Set(cards.map((c) => c.pokemonId)));
+  const existingSet = new Set(existingShinyIds);
+  const unowned = uniqueIds.filter((id) => !existingSet.has(id));
+
+  const pool = unowned.length > 0 ? unowned : uniqueIds;
+  const idx = Math.floor(rng() * pool.length);
+  return pool[idx] ?? pool[0] ?? null;
+}

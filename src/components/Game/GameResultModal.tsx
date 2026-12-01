@@ -4,12 +4,12 @@ import winIcon from "../../assets/images/2.svg";
 import lostIcon from "../../assets/images/lostIcon2.svg";
 import { GENERATION_CONFIG } from "../../constants/gameConstants";
 import { useGameStore } from "../../stores/gameStore";
+import { useTrainerStore } from "../../stores/trainerStore";
 import {
   formatDailyShareText,
   formatSecondsToClock,
   getTodayDateKey,
 } from "../../utils/gameUtils";
-import { loadDailyAttempt } from "../../utils/storageUtils";
 import { CheckIcon, ShareIcon, TrophyIcon } from "../UI/Icons";
 
 const CONFETTI_PIECES = [
@@ -24,7 +24,6 @@ const CONFETTI_PIECES = [
 ];
 
 export const GameResultModal = memo(() => {
-  const playerName = useGameStore((state) => state.playerName);
   const gameStatus = useGameStore((state) => state.gameStatus);
   const resetGame = useGameStore((state) => state.resetGame);
   const startGame = useGameStore((state) => state.startGame);
@@ -35,6 +34,11 @@ export const GameResultModal = memo(() => {
   const difficulty = useGameStore((state) => state.difficulty);
   const generation = useGameStore((state) => state.generation);
   const gameMode = useGameStore((state) => state.gameMode);
+
+  const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
+  const profiles = useTrainerStore((state) => state.profiles);
+  const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
+  const playerName = activeProfile?.displayName || "";
 
   const navigate = useNavigate();
   const [copiedShare, setCopiedShare] = useState(false);
@@ -59,9 +63,12 @@ export const GameResultModal = memo(() => {
     navigate("/scores");
   }, [resetGame, navigate]);
 
+  const dailyAttempts = activeProfile?.dailyAttempts;
+  const streakCount = activeProfile?.dailyStreak?.current;
+
   const handleShareDaily = useCallback(async () => {
     const todayKey = getTodayDateKey();
-    const record = loadDailyAttempt(todayKey) ?? {
+    const record = dailyAttempts?.[todayKey] ?? {
       dateKey: todayKey,
       completed: true,
       result,
@@ -70,13 +77,13 @@ export const GameResultModal = memo(() => {
       playerName,
     };
     try {
-      await navigator.clipboard.writeText(formatDailyShareText(record));
+      await navigator.clipboard.writeText(formatDailyShareText(record, streakCount));
       setCopiedShare(true);
       setTimeout(() => setCopiedShare(false), 2000);
     } catch {
       // Clipboard API unavailable
     }
-  }, [result, moves, timer, playerName]);
+  }, [dailyAttempts, streakCount, result, moves, timer, playerName]);
 
   if (!hasGameEnded) {
     return null;
@@ -84,7 +91,7 @@ export const GameResultModal = memo(() => {
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="relative overflow-hidden bg-[#181326]/92 backdrop-blur-md border-2 border-purple-400/35 rounded-xl p-6 sm:p-8 max-w-[480px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+      <div className="relative overflow-hidden bg-[#181326]/88 backdrop-blur-md border-2 border-purple-400/35 rounded-xl p-6 sm:p-8 max-w-[480px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
         {/* Victory Confetti */}
         {isWin && (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-40 overflow-hidden">
@@ -108,8 +115,9 @@ export const GameResultModal = memo(() => {
             )}
           </div>
           <h2
-            className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${isWin ? "text-emerald-400" : "text-rose-400"
-              }`}
+            className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${
+              isWin ? "text-emerald-400" : "text-rose-400"
+            }`}
           >
             {isWin ? "Victory!" : "Time's Up"}
           </h2>
@@ -121,7 +129,7 @@ export const GameResultModal = memo(() => {
           </p>
         </div>
 
-        {/* Single-Game Result Breakdown (No full history clutter) */}
+        {/* Single-Game Result Breakdown */}
         <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 mb-6 grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-slate-400">Moves</p>

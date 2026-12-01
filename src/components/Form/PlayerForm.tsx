@@ -1,16 +1,16 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { memo, useCallback, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { formSchema } from "../../constants/formValidator";
 import { useGameStore } from "../../stores/gameStore";
+import { useTrainerStore } from "../../stores/trainerStore";
 import { type GameMode, type IPlayerInfo } from "../../types/gameType";
 import {
   formatDailyShareText,
   formatSecondsToClock,
   getTodayDateKey,
 } from "../../utils/gameUtils";
-import { loadDailyAttempt } from "../../utils/storageUtils";
 import {
   AlertIcon,
   BookIcon,
@@ -34,12 +34,20 @@ const LOGO_IMAGES = [
 ];
 
 export const PlayerForm = memo(() => {
-  const setPlayerInfo = useGameStore((state) => state.setPlayerInfo);
-  const playerName = useGameStore((state) => state.playerName);
+  const configureGame = useGameStore((state) => state.configureGame);
   const difficulty = useGameStore((state) => state.difficulty);
-  const generation = useGameStore((state) => state.generation);
-  const soundEnabled = useGameStore((state) => state.soundEnabled);
   const isLoading = useGameStore((state) => state.isLoading);
+
+  const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
+  const profiles = useTrainerStore((state) => state.profiles);
+  const selectedGeneration = useTrainerStore((state) => state.selectedGeneration);
+  const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const setActiveProfile = useTrainerStore((state) => state.setActiveProfile);
+  const setSelectedGeneration = useTrainerStore((state) => state.setSelectedGeneration);
+  const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+
+  const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
+  const playerName = activeProfile?.displayName || "";
 
   const navigate = useNavigate();
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
@@ -54,30 +62,42 @@ export const PlayerForm = memo(() => {
   }, []);
 
   const todayKey = getTodayDateKey();
-  const todayDailyAttempt = loadDailyAttempt(todayKey);
 
   const {
     register,
     handleSubmit,
     trigger,
     getValues,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<IPlayerInfo>({
     defaultValues: {
-      name: playerName || "",
+      name: playerName,
       difficulty: difficulty || "medium",
-      generation: generation || "gen1",
+      generation: selectedGeneration || "gen1",
       soundEnabled: soundEnabled ?? true,
     },
     resolver: yupResolver(formSchema),
   });
 
+  const watchedName = useWatch({ control, name: "name" });
+  const watchedProfileKey = (watchedName || "").trim().toLowerCase();
+  const watchedProfile = watchedProfileKey ? profiles[watchedProfileKey] : activeProfile;
+  const todayDailyAttempt = watchedProfile?.dailyAttempts?.[todayKey] ?? null;
+
   const handleClassicStart = useCallback(
     (data: IPlayerInfo) => {
-      setPlayerInfo({ ...data, gameMode: "classic" });
+      setActiveProfile(data.name);
+      setSoundEnabled(data.soundEnabled);
+      setSelectedGeneration(data.generation);
+      configureGame({
+        difficulty: data.difficulty,
+        generation: data.generation,
+        gameMode: "classic",
+      });
       navigate("/game");
     },
-    [setPlayerInfo, navigate]
+    [setActiveProfile, setSoundEnabled, setSelectedGeneration, configureGame, navigate]
   );
 
   const handleDailyStart = useCallback(async () => {
@@ -85,14 +105,15 @@ export const PlayerForm = memo(() => {
     if (!isNameValid) return;
 
     const values = getValues();
-    setPlayerInfo({
-      ...values,
+    setActiveProfile(values.name);
+    setSoundEnabled(values.soundEnabled);
+    configureGame({
       difficulty: "hard",
       generation: "all",
       gameMode: "daily",
     });
     navigate("/game");
-  }, [trigger, getValues, setPlayerInfo, navigate]);
+  }, [trigger, getValues, setActiveProfile, setSoundEnabled, configureGame, navigate]);
 
   const handleFormSubmit = useCallback(
     (data: IPlayerInfo) => {
