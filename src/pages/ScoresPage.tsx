@@ -131,11 +131,11 @@ export const ScoresPage = memo(() => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <nav className="flex items-center gap-5">
               <button
                 type="button"
                 onClick={() => navigate("/instructions")}
-                className="px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+                className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
               >
                 <BookIcon size={15} />
                 <span>How to Play</span>
@@ -143,12 +143,12 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="px-3.5 py-2 rounded-lg bg-[#D4742a] hover:bg-[#df8036] border-b-2 border-[#924a13] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors"
+                className="text-[#e5893f] hover:text-orange-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
               >
                 <ArrowLeftIcon size={15} />
                 <span>Play Setup</span>
               </button>
-            </div>
+            </nav>
           </div>
 
           {/* Player Profile Tabs */}

@@ -161,12 +161,12 @@ export const PlayerForm = memo(() => {
             </div>
           </div>
 
-          <nav className="flex items-center gap-2.5 flex-shrink-0">
+          <nav className="flex items-center gap-5 flex-shrink-0">
             <button
               type="button"
               onClick={() => navigate("/instructions")}
               disabled={isLoading}
-              className="px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+              className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4 disabled:opacity-50"
             >
               <BookIcon size={15} />
               <span>How to Play</span>
@@ -175,7 +175,7 @@ export const PlayerForm = memo(() => {
               type="button"
               onClick={() => navigate("/scores")}
               disabled={isLoading}
-              className="px-3.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+              className="text-amber-300 hover:text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4 disabled:opacity-50"
             >
               <TrophyIcon size={15} />
               <span>Scores</span>
