@@ -131,7 +131,7 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
             Memory Monsters
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Match Pokémon pairs before the clock runs out
+            Test your memory. Catch monsters. Beat the clock.
           </p>
         </div>
 
@@ -145,37 +145,32 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
             <span>Tap to Enter</span>
           </button>
 
-          <div className="pt-2 space-y-2 border-t border-white/10">
-            <p className="text-[11px] text-slate-400">
-              Tap Enter to unlock audio — choose Music or SFX
-            </p>
-            <div className="flex items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setMusicEnabled(!musicEnabled)}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                  musicEnabled
-                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <MusicIcon size={13} />
-                <span>Music: {musicEnabled ? "On" : "Off"}</span>
-              </button>
+          <div className="flex items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setMusicEnabled(!musicEnabled)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                musicEnabled
+                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <MusicIcon size={13} />
+              <span>Music: {musicEnabled ? "On" : "Off"}</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setSoundEnabled(!soundEnabled)}
-                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                  soundEnabled
-                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
-                <span>SFX: {soundEnabled ? "On" : "Off"}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled(!soundEnabled)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                soundEnabled
+                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
+              <span>SFX: {soundEnabled ? "On" : "Off"}</span>
+            </button>
           </div>
         </div>
       </div>

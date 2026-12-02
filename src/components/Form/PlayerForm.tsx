@@ -187,7 +187,7 @@ export const PlayerForm = memo(() => {
                 Memory Monsters
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Match Pokémon pairs before the clock runs out
+                Test your memory. Catch monsters. Beat the clock.
               </p>
             </div>
           </div>
