@@ -45,9 +45,11 @@ export const PlayerForm = memo(() => {
   const profiles = useTrainerStore((state) => state.profiles);
   const selectedGeneration = useTrainerStore((state) => state.selectedGeneration);
   const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const musicEnabled = useTrainerStore((state) => state.musicEnabled);
   const setActiveProfile = useTrainerStore((state) => state.setActiveProfile);
   const setSelectedGeneration = useTrainerStore((state) => state.setSelectedGeneration);
   const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+  const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
 
   const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
   const playerName = activeProfile?.displayName || "";
@@ -56,6 +58,10 @@ export const PlayerForm = memo(() => {
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
   const [copiedDaily, setCopiedDaily] = useState(false);
   const [logoIndex, setLogoIndex] = useState(0);
+
+  useEffect(() => {
+    soundManager.playMenuMusic();
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -79,6 +85,7 @@ export const PlayerForm = memo(() => {
       difficulty: difficulty || "medium",
       generation: selectedGeneration || "gen1",
       soundEnabled: soundEnabled ?? true,
+      musicEnabled: musicEnabled ?? true,
     },
     resolver: yupResolver(formSchema),
   });
@@ -90,10 +97,12 @@ export const PlayerForm = memo(() => {
 
   const handleClassicStart = useCallback(
     (data: IPlayerInfo) => {
-      soundManager.stopBgm();
+      void soundManager.unlockAudio();
       setActiveProfile(data.name);
       setSoundEnabled(data.soundEnabled);
+      setMusicEnabled(data.musicEnabled);
       setSelectedGeneration(data.generation);
+      soundManager.playGameMusic();
       configureGame({
         difficulty: data.difficulty,
         generation: data.generation,
@@ -101,24 +110,41 @@ export const PlayerForm = memo(() => {
       });
       navigate("/game");
     },
-    [setActiveProfile, setSoundEnabled, setSelectedGeneration, configureGame, navigate]
+    [
+      setActiveProfile,
+      setSoundEnabled,
+      setMusicEnabled,
+      setSelectedGeneration,
+      configureGame,
+      navigate,
+    ]
   );
 
   const handleDailyStart = useCallback(async () => {
     const isNameValid = await trigger("name");
     if (!isNameValid) return;
 
-    soundManager.stopBgm();
+    void soundManager.unlockAudio();
     const values = getValues();
     setActiveProfile(values.name);
     setSoundEnabled(values.soundEnabled);
+    setMusicEnabled(values.musicEnabled);
+    soundManager.playGameMusic();
     configureGame({
       difficulty: "hard",
       generation: "all",
       gameMode: "daily",
     });
     navigate("/game");
-  }, [trigger, getValues, setActiveProfile, setSoundEnabled, configureGame, navigate]);
+  }, [
+    trigger,
+    getValues,
+    setActiveProfile,
+    setSoundEnabled,
+    setMusicEnabled,
+    configureGame,
+    navigate,
+  ]);
 
   const handleFormSubmit = useCallback(
     (data: IPlayerInfo) => {

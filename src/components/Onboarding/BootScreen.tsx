@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import { useTrainerStore } from "../../stores/trainerStore";
 import { soundManager } from "../../utils/soundUtils";
-import { PlayIcon, VolumeOffIcon, VolumeOnIcon } from "../UI/Icons";
+import { MusicIcon, PlayIcon, VolumeOffIcon, VolumeOnIcon } from "../UI/Icons";
 
 const PRELOAD_IMAGES = [
   "/images/49.svg",
@@ -32,7 +32,9 @@ interface BootScreenProps {
 export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
   const hasHydrated = useTrainerStore((state) => state.hasHydrated);
   const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const musicEnabled = useTrainerStore((state) => state.musicEnabled);
   const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+  const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
 
   const [assetsReady, setAssetsReady] = useState(false);
   const [progress, setProgress] = useState(25);
@@ -80,16 +82,14 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
   const handleEnter = useCallback(async () => {
     if (!isReady) return;
     await soundManager.unlockAudio();
-    if (soundEnabled) {
-      soundManager.startWelcomeAudio();
-    }
+    soundManager.startWelcomeAudio();
     try {
       sessionStorage.setItem("mm_booted", "1");
     } catch {
       // Ignore storage errors
     }
     onComplete();
-  }, [isReady, soundEnabled, onComplete]);
+  }, [isReady, onComplete]);
 
   useEffect(() => {
     if (!isReady) return;
@@ -142,14 +142,33 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
               <span>Tap to Enter</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              className="mx-auto text-xs text-slate-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors"
-            >
-              {soundEnabled ? <VolumeOnIcon size={14} /> : <VolumeOffIcon size={14} />}
-              <span>{soundEnabled ? "Sound On (Click to Mute)" : "Sound Muted"}</span>
-            </button>
+            <div className="flex items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setMusicEnabled(!musicEnabled)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                  musicEnabled
+                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <MusicIcon size={13} />
+                <span>Music: {musicEnabled ? "On" : "Off"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                  soundEnabled
+                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
+                <span>SFX: {soundEnabled ? "On" : "Off"}</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

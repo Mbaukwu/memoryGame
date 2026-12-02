@@ -10,6 +10,7 @@ import {
   formatSecondsToClock,
   getTodayDateKey,
 } from "../../utils/gameUtils";
+import { soundManager } from "../../utils/soundUtils";
 import {
   CheckIcon,
   FlameIcon,
@@ -72,6 +73,7 @@ export const GameResultModal = memo(() => {
       markHintSeen("dailyTeaser");
     }
     resetGame();
+    soundManager.playMenuMusic();
     navigate("/");
   }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, navigate]);
 
@@ -80,6 +82,7 @@ export const GameResultModal = memo(() => {
       markHintSeen("dailyTeaser");
     }
     resetGame();
+    soundManager.playMenuMusic();
     navigate("/scores");
   }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, navigate]);
 

@@ -4,8 +4,10 @@ import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../../constants/gameCons
 import { useGameStore } from "../../stores/gameStore";
 import { useTrainerStore } from "../../stores/trainerStore";
 import { formatSecondsToClock } from "../../utils/gameUtils";
+import { soundManager } from "../../utils/soundUtils";
 import {
   CalendarIcon,
+  MusicIcon,
   PauseIcon,
   PlayIcon,
   TrainerIcon,
@@ -28,7 +30,9 @@ export const GameStats = memo(() => {
   const resetGame = useGameStore((state) => state.resetGame);
 
   const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const musicEnabled = useTrainerStore((state) => state.musicEnabled);
   const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+  const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
   const playerName = activePlayerKey ? profiles[activePlayerKey]?.displayName || "" : "";
@@ -45,6 +49,7 @@ export const GameStats = memo(() => {
 
   const handleQuit = useCallback(() => {
     resetGame();
+    soundManager.playMenuMusic();
     navigate("/");
   }, [resetGame, navigate]);
 
@@ -56,7 +61,13 @@ export const GameStats = memo(() => {
     }
   }, [gameStatus, pauseGame, resumeGame]);
 
+  const handleToggleMusic = useCallback(() => {
+    void soundManager.unlockAudio();
+    setMusicEnabled(!musicEnabled);
+  }, [setMusicEnabled, musicEnabled]);
+
   const handleToggleSound = useCallback(() => {
+    void soundManager.unlockAudio();
     setSoundEnabled(!soundEnabled);
   }, [setSoundEnabled, soundEnabled]);
 
@@ -120,10 +131,28 @@ export const GameStats = memo(() => {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={handleToggleMusic}
+            title={musicEnabled ? "Mute music" : "Unmute music"}
+            aria-label={musicEnabled ? "Mute music" : "Unmute music"}
+            className={`p-2.5 rounded-lg border transition-colors ${
+              musicEnabled
+                ? "bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border-purple-400/40"
+                : "bg-white/5 hover:bg-white/15 text-slate-500 border-white/15"
+            }`}
+          >
+            <MusicIcon size={17} />
+          </button>
+
+          <button
+            type="button"
             onClick={handleToggleSound}
-            title={soundEnabled ? "Mute sounds" : "Unmute sounds"}
-            aria-label={soundEnabled ? "Mute sounds" : "Unmute sounds"}
-            className="p-2.5 bg-white/5 hover:bg-white/15 text-slate-200 rounded-lg border border-white/15 transition-colors"
+            title={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
+            aria-label={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
+            className={`p-2.5 rounded-lg border transition-colors ${
+              soundEnabled
+                ? "bg-[#D4742a]/20 hover:bg-[#D4742a]/30 text-[#f0a56b] border-[#e5893f]/40"
+                : "bg-white/5 hover:bg-white/15 text-slate-500 border-white/15"
+            }`}
           >
             {soundEnabled ? <VolumeOnIcon size={17} /> : <VolumeOffIcon size={17} />}
           </button>
@@ -190,9 +219,25 @@ export const GameStats = memo(() => {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              onClick={handleToggleMusic}
+              aria-label={musicEnabled ? "Mute music" : "Unmute music"}
+              className={`p-1.5 rounded-md border ${
+                musicEnabled
+                  ? "bg-purple-500/20 text-purple-200 border-purple-400/40"
+                  : "bg-white/5 text-slate-500 border-white/15"
+              }`}
+            >
+              <MusicIcon size={15} />
+            </button>
+            <button
+              type="button"
               onClick={handleToggleSound}
-              aria-label="Toggle sound"
-              className="p-1.5 bg-white/5 hover:bg-white/15 text-slate-200 rounded-md border border-white/15"
+              aria-label={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
+              className={`p-1.5 rounded-md border ${
+                soundEnabled
+                  ? "bg-[#D4742a]/20 text-[#f0a56b] border-[#e5893f]/40"
+                  : "bg-white/5 text-slate-500 border-white/15"
+              }`}
             >
               {soundEnabled ? <VolumeOnIcon size={15} /> : <VolumeOffIcon size={15} />}
             </button>

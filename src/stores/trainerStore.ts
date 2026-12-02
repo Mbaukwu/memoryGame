@@ -42,6 +42,7 @@ interface ITrainerStoreState {
   seenHints: ISeenHints;
   activePlayerKey: string;
   soundEnabled: boolean;
+  musicEnabled: boolean;
   selectedGeneration: PokemonGeneration;
   profiles: Record<string, ITrainerProfile>;
   pokemonCatalog: Record<number, IPokemon>;
@@ -52,6 +53,7 @@ interface ITrainerStoreState {
   markHintSeen: (hint: keyof ISeenHints) => void;
   setActiveProfile: (playerName: string) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setMusicEnabled: (enabled: boolean) => void;
   setSelectedGeneration: (generation: PokemonGeneration) => void;
   getActiveProfile: () => ITrainerProfile | null;
   getDailyAttempt: (dateKey: string, playerName?: string) => IDailyChallengeRecord | null;
@@ -106,6 +108,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       },
       activePlayerKey: initialMigrated.activePlayerKey,
       soundEnabled: initialMigrated.soundEnabled,
+      musicEnabled: true,
       selectedGeneration: initialMigrated.selectedGeneration,
       profiles: initialMigrated.profiles,
       pokemonCatalog: {},
@@ -143,8 +146,13 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       },
 
       setSoundEnabled: (enabled) => {
-        soundManager.setEnabled(enabled);
+        soundManager.setSfxEnabled(enabled);
         set({ soundEnabled: enabled });
+      },
+
+      setMusicEnabled: (enabled) => {
+        soundManager.setMusicEnabled(enabled);
+        set({ musicEnabled: enabled });
       },
 
       setSelectedGeneration: (generation) => {
@@ -432,6 +440,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
         seenHints: state.seenHints,
         activePlayerKey: state.activePlayerKey,
         soundEnabled: state.soundEnabled,
+        musicEnabled: state.musicEnabled,
         selectedGeneration: state.selectedGeneration,
         profiles: state.profiles,
         pokemonCatalog: state.pokemonCatalog,
@@ -439,7 +448,8 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           state.setHasHydrated(true);
-          soundManager.setEnabled(state.soundEnabled);
+          soundManager.setSfxEnabled(state.soundEnabled);
+          soundManager.setMusicEnabled(state.musicEnabled ?? true);
         }
       },
     }

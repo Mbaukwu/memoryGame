@@ -20,4 +20,5 @@ export const formSchema = yup.object({
     .oneOf(["gen1", "gen2", "gen3", "all"] as const, "Please select a Pokémon generation")
     .required("Generation is required"),
   soundEnabled: yup.boolean().required().default(true),
+  musicEnabled: yup.boolean().required().default(true),
 });

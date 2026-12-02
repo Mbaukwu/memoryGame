@@ -36,6 +36,7 @@ export interface IPlayerInfo {
   difficulty: Difficulty;
   generation: PokemonGeneration;
   soundEnabled: boolean;
+  musicEnabled: boolean;
   gameMode?: GameMode;
 }
 

@@ -1,6 +1,8 @@
 import type { UseFormRegister } from "react-hook-form";
 import type { IPlayerInfo } from "../../types/gameType";
-import { VolumeOnIcon } from "../UI/Icons";
+import { useTrainerStore } from "../../stores/trainerStore";
+import { soundManager } from "../../utils/soundUtils";
+import { MusicIcon, VolumeOnIcon } from "../UI/Icons";
 
 interface SoundSectionProps {
   register: UseFormRegister<IPlayerInfo>;
@@ -8,31 +10,67 @@ interface SoundSectionProps {
 }
 
 export const SoundSection = ({ register, isLoading }: SoundSectionProps) => {
+  const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
+  const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-[#110d1b]/90 rounded-lg border border-white/10">
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f]">
-          <VolumeOnIcon size={17} />
+    <div className="grid grid-cols-2 gap-2.5">
+      {/* Music Toggle */}
+      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 rounded-lg border border-white/10 cursor-pointer hover:border-white/20 transition-colors">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-purple-300 flex-shrink-0">
+            <MusicIcon size={15} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white truncate">Music</p>
+            <p className="text-[11px] text-slate-400 truncate">BGM</p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-semibold text-white">Sound Effects</p>
-          <p className="text-xs text-slate-400">Synth audio feedback</p>
+
+        <span className="relative inline-block flex-shrink-0">
+          <input
+            type="checkbox"
+            {...register("musicEnabled", {
+              onChange: (e) => {
+                void soundManager.unlockAudio();
+                setMusicEnabled(Boolean(e.target.checked));
+              },
+            })}
+            disabled={isLoading}
+            className="peer sr-only"
+          />
+          <div className="w-10 h-5 rounded-md bg-slate-800 border border-white/15 peer-checked:bg-[#D4742a] peer-checked:border-[#e5893f] transition-colors duration-200" />
+          <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-[3px] shadow peer-checked:translate-x-5 transition-transform duration-200" />
+        </span>
+      </label>
+
+      {/* Sound Effects Toggle */}
+      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 rounded-lg border border-white/10 cursor-pointer hover:border-white/20 transition-colors">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
+            <VolumeOnIcon size={15} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white truncate">Sound FX</p>
+            <p className="text-[11px] text-slate-400 truncate">Effects</p>
+          </div>
         </div>
-      </div>
 
-      <label className="relative inline-block cursor-pointer">
-        <input
-          type="checkbox"
-          {...register("soundEnabled")}
-          disabled={isLoading}
-          className="peer sr-only"
-        />
-
-        {/* Toggle Track */}
-        <div className="w-12 h-6 rounded-md bg-slate-800 border border-white/15 peer-checked:bg-[#D4742a] peer-checked:border-[#e5893f] transition-colors duration-200" />
-
-        {/* Toggle Thumb */}
-        <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-[4px] shadow peer-checked:translate-x-6 transition-transform duration-200" />
+        <span className="relative inline-block flex-shrink-0">
+          <input
+            type="checkbox"
+            {...register("soundEnabled", {
+              onChange: (e) => {
+                void soundManager.unlockAudio();
+                setSoundEnabled(Boolean(e.target.checked));
+              },
+            })}
+            disabled={isLoading}
+            className="peer sr-only"
+          />
+          <div className="w-10 h-5 rounded-md bg-slate-800 border border-white/15 peer-checked:bg-[#D4742a] peer-checked:border-[#e5893f] transition-colors duration-200" />
+          <div className="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-[3px] shadow peer-checked:translate-x-5 transition-transform duration-200" />
+        </span>
       </label>
     </div>
   );

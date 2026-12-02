@@ -8,6 +8,7 @@ import Background from "../components/UI/Background";
 import { AlertIcon, ShuffleIcon, TimerIcon } from "../components/UI/Icons";
 import { useGameStore } from "../stores/gameStore";
 import { useTrainerStore } from "../stores/trainerStore";
+import { soundManager } from "../utils/soundUtils";
 
 export const GamePage = memo(() => {
   const navigate = useNavigate();
@@ -60,6 +61,16 @@ export const GamePage = memo(() => {
     }
   }, [isShuffling, seenHints.shuffle, markHintSeen]);
 
+  // Switch to game music while actively playing, and duck cleanly on pause/results
+  useEffect(() => {
+    if (gameStatus === "playing") {
+      soundManager.setMusicDucked(false);
+      soundManager.playGameMusic();
+    } else if (gameStatus === "paused" || gameStatus === "won" || gameStatus === "lost") {
+      soundManager.setMusicDucked(true);
+    }
+  }, [gameStatus]);
+
   if (!hasHydrated || !playerName.trim()) {
     return null;
   }
@@ -86,6 +97,7 @@ export const GamePage = memo(() => {
                 type="button"
                 onClick={() => {
                   resetGame();
+                  soundManager.playMenuMusic();
                   navigate("/");
                 }}
                 className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 font-semibold text-sm"
