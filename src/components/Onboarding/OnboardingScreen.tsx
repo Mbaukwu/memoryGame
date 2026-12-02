@@ -170,6 +170,7 @@ export const OnboardingScreen = memo(() => {
 
   const handleQuickPlay = () => {
     const finalName = getSanitizedName();
+    soundManager.stopBgm();
     soundManager.playFlip();
     setActiveProfile(finalName);
     completeOnboarding();

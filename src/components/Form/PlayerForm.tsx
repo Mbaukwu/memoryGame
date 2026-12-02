@@ -6,6 +6,7 @@ import { formSchema } from "../../constants/formValidator";
 import { useGameStore } from "../../stores/gameStore";
 import { useTrainerStore } from "../../stores/trainerStore";
 import { type GameMode, type IPlayerInfo } from "../../types/gameType";
+import { soundManager } from "../../utils/soundUtils";
 import {
   formatDailyShareText,
   formatSecondsToClock,
@@ -89,6 +90,7 @@ export const PlayerForm = memo(() => {
 
   const handleClassicStart = useCallback(
     (data: IPlayerInfo) => {
+      soundManager.stopBgm();
       setActiveProfile(data.name);
       setSoundEnabled(data.soundEnabled);
       setSelectedGeneration(data.generation);
@@ -106,6 +108,7 @@ export const PlayerForm = memo(() => {
     const isNameValid = await trigger("name");
     if (!isNameValid) return;
 
+    soundManager.stopBgm();
     const values = getValues();
     setActiveProfile(values.name);
     setSoundEnabled(values.soundEnabled);
