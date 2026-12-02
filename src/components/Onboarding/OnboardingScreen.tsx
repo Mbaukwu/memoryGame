@@ -99,7 +99,11 @@ const STATIC_REDUCED_MOTION_FRAME: DemoFrame = {
 
 const noop = () => {};
 
-export const OnboardingScreen = memo(() => {
+interface OnboardingScreenProps {
+  onContinueToSetup?: () => void;
+}
+
+export const OnboardingScreen = memo(({ onContinueToSetup }: OnboardingScreenProps) => {
   const navigate = useNavigate();
   const configureGame = useGameStore((state) => state.configureGame);
   const completeOnboarding = useTrainerStore((state) => state.completeOnboarding);
@@ -183,14 +187,22 @@ export const OnboardingScreen = memo(() => {
     navigate("/game");
   };
 
+  const finishToSetup = () => {
+    if (onContinueToSetup) {
+      onContinueToSetup();
+    } else {
+      completeOnboarding();
+    }
+  };
+
   const handleCustomize = () => {
     const finalName = getSanitizedName();
     setActiveProfile(finalName);
-    completeOnboarding();
+    finishToSetup();
   };
 
   const handleSkip = () => {
-    completeOnboarding();
+    finishToSetup();
   };
 
   return (
@@ -217,7 +229,7 @@ export const OnboardingScreen = memo(() => {
           <button
             type="button"
             onClick={handleSkip}
-            className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium hover:underline underline-offset-4 transition-colors"
+            className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 hover:border-white/25 text-slate-300 hover:text-white text-xs sm:text-sm font-medium active:scale-95 transition-all"
           >
             Skip
           </button>
@@ -269,7 +281,7 @@ export const OnboardingScreen = memo(() => {
               </li>
               <li className="flex items-center gap-3 bg-[#110d1b]/85 border border-white/10 rounded-lg px-3.5 py-2.5">
                 <SparklesIcon size={17} className="text-amber-300 flex-shrink-0" />
-                <span>Win 1–3 Pokémon per round + Daily Shinies</span>
+                <span>Catch new Pokémon with every win, and beat Daily challenges for Shinies</span>
               </li>
             </ul>
 
@@ -296,7 +308,7 @@ export const OnboardingScreen = memo(() => {
               <button
                 type="button"
                 onClick={handleQuickPlay}
-                className="w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2.5"
+                className="w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 border-b-4 border-[#8f4710] shadow-lg shadow-black/30 hover:shadow-[0_10px_24px_-6px_rgba(212,116,42,0.55)] transition-all flex items-center justify-center gap-2.5"
               >
                 <span>Quick Play (Easy · Kanto)</span>
                 <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
@@ -306,7 +318,7 @@ export const OnboardingScreen = memo(() => {
                 <button
                   type="button"
                   onClick={handleCustomize}
-                  className="text-xs sm:text-sm text-slate-300 hover:text-white font-medium hover:underline underline-offset-4 transition-colors"
+                  className="px-3 py-1.5 rounded-lg text-xs sm:text-sm text-slate-300 hover:text-white hover:bg-white/5 font-medium hover:underline underline-offset-4 active:scale-95 transition-all"
                 >
                   Customize Difficulty &amp; Era →
                 </button>

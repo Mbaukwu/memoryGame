@@ -89,7 +89,7 @@ export const GamePage = memo(() => {
               <button
                 type="button"
                 onClick={() => void startGame()}
-                className="px-5 py-2.5 rounded-lg bg-[#D4742a] hover:bg-[#df8036] border-b-2 border-[#8f4710] font-semibold text-sm"
+                className="px-5 py-2.5 rounded-lg bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 border-b-2 border-[#8f4710] font-semibold text-sm transition-all"
               >
                 Try Again
               </button>
@@ -100,7 +100,7 @@ export const GamePage = memo(() => {
                   soundManager.playMenuMusic();
                   navigate("/");
                 }}
-                className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 font-semibold text-sm"
+                className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/15 hover:border-white/30 active:scale-95 border border-white/15 font-semibold text-sm transition-all"
               >
                 Main Menu
               </button>

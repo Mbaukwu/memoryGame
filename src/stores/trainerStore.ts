@@ -13,6 +13,7 @@ import {
   type PokemonGeneration,
 } from "../types/gameType";
 import {
+  calculateCaughtPokemonCount,
   calculateWinRewards,
   computeNextDailyStreak,
   createSeededRng,
@@ -217,10 +218,16 @@ export const useTrainerStore = create<ITrainerStoreState>()(
           scoreXp = xpEarned;
           nextXp += xpEarned;
 
+          const catchCount = calculateCaughtPokemonCount({
+            difficulty,
+            timeRemaining,
+            timeLimit,
+          });
+
           const newlyCaughtIds = pickCaughtPokemonRewards({
             cards,
             existingCaughtIds: currentProfile.pokedex.caughtIds,
-            count: stars,
+            count: catchCount,
           });
           for (const id of newlyCaughtIds) {
             caughtSet.add(id);

@@ -16,7 +16,7 @@ export const SoundSection = ({ register, isLoading }: SoundSectionProps) => {
   return (
     <div className="grid grid-cols-2 gap-2.5">
       {/* Music Toggle */}
-      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 rounded-lg border border-white/10 cursor-pointer hover:border-white/20 transition-colors">
+      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 hover:bg-[#171226] rounded-lg border border-white/10 hover:border-white/25 cursor-pointer active:scale-[0.98] transition-all">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-purple-300 flex-shrink-0">
             <MusicIcon size={15} />
@@ -45,7 +45,7 @@ export const SoundSection = ({ register, isLoading }: SoundSectionProps) => {
       </label>
 
       {/* Sound Effects Toggle */}
-      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 rounded-lg border border-white/10 cursor-pointer hover:border-white/20 transition-colors">
+      <label className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#110d1b]/90 hover:bg-[#171226] rounded-lg border border-white/10 hover:border-white/25 cursor-pointer active:scale-[0.98] transition-all">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
             <VolumeOnIcon size={15} />

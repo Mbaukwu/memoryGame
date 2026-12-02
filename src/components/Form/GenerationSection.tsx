@@ -51,7 +51,7 @@ export const GenerationSection = ({
                 disabled={isLoading || isLocked}
                 className="peer sr-only"
               />
-              <div className="rounded-lg bg-[#110d1b]/90 border-2 border-white/10 px-3.5 py-3 transition-all hover:border-[#D4742a]/60 peer-checked:border-[#D4742a] peer-checked:bg-[#D4742a]/15 peer-checked:shadow-[0_3px_0_rgba(212,116,42,0.45)]">
+              <div className="rounded-lg bg-[#110d1b]/90 hover:bg-[#171226] border-2 border-white/10 px-3.5 py-3 transition-all hover:-translate-y-0.5 active:translate-y-0 hover:border-[#D4742a]/60 peer-checked:border-[#D4742a] peer-checked:bg-[#D4742a]/15 peer-checked:shadow-[0_3px_0_rgba(212,116,42,0.45)]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-display text-sm font-bold text-white whitespace-nowrap">
                     {config.label}

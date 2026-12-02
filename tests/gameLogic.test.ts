@@ -3,6 +3,7 @@ import test from "node:test";
 import { type ICard } from "../src/types/gameType.ts";
 import {
   areCardsMatching,
+  calculateCaughtPokemonCount,
   calculateWinRewards,
   computeNextDailyStreak,
   createGameCards,
@@ -192,6 +193,33 @@ test("pickCaughtPokemonRewards caps catches at 1-3 based on star count and prior
     count: 3,
   });
   assert.equal(allAlreadyOwned.length, 0);
+});
+
+test("calculateCaughtPokemonCount scales by difficulty and speed", () => {
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "easy", timeRemaining: 175, timeLimit: 180 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "medium", timeRemaining: 60, timeLimit: 180 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "medium", timeRemaining: 90, timeLimit: 180 }),
+    2
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 10, timeLimit: 150 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 40, timeLimit: 150 }),
+    2
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 75, timeLimit: 150 }),
+    3
+  );
 });
 
 test("migrateLegacyStorage imports player profiles, scores, preferences, and daily attempt", () => {

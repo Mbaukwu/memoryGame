@@ -83,7 +83,7 @@ export const GameResultModal = memo(() => {
     }
     resetGame();
     soundManager.playMenuMusic();
-    navigate("/scores");
+    navigate("/scores", { replace: true });
   }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, navigate]);
 
   const dailyAttempts = activeProfile?.dailyAttempts;
@@ -216,7 +216,7 @@ export const GameResultModal = memo(() => {
 
               <span className="text-slate-300 font-medium">
                 {lastRewards.newlyCaughtIds.length > 0
-                  ? `+${lastRewards.newlyCaughtIds.length} Caught (${lastRewards.stars}★)`
+                  ? `+${lastRewards.newlyCaughtIds.length} Caught`
                   : "All Board Pokémon Caught"}
               </span>
             </div>
@@ -294,7 +294,7 @@ export const GameResultModal = memo(() => {
             <button
               type="button"
               onClick={handleShareDaily}
-              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#df8036] text-white font-semibold rounded-lg border-b-2 border-[#924a13] transition-all flex items-center justify-center gap-2 text-sm"
+              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-lg border-b-2 border-[#924a13] shadow-md transition-all flex items-center justify-center gap-2 text-sm"
             >
               {copiedShare ? <CheckIcon size={16} /> : <ShareIcon size={16} />}
               <span>{copiedShare ? "Copied Result" : "Share Daily Result"}</span>
@@ -303,7 +303,7 @@ export const GameResultModal = memo(() => {
             <button
               type="button"
               onClick={handleRestart}
-              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#df8036] text-white font-semibold rounded-lg border-b-2 border-[#924a13] transition-all text-sm"
+              className="flex-1 py-2.5 px-5 bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-lg border-b-2 border-[#924a13] shadow-md transition-all text-sm"
             >
               Play Again
             </button>
@@ -311,7 +311,7 @@ export const GameResultModal = memo(() => {
           <button
             type="button"
             onClick={handleMainMenu}
-            className="flex-1 py-2.5 px-5 bg-white/5 hover:bg-white/10 text-slate-200 font-semibold rounded-lg border border-white/15 transition-all text-sm"
+            className="flex-1 py-2.5 px-5 bg-white/5 hover:bg-white/15 hover:border-white/30 text-slate-200 hover:text-white active:scale-[0.98] font-semibold rounded-lg border border-white/15 transition-all text-sm"
           >
             Main Menu
           </button>
@@ -321,7 +321,7 @@ export const GameResultModal = memo(() => {
         <button
           type="button"
           onClick={handleViewScores}
-          className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-400/20 transition-colors flex items-center justify-center gap-2"
+          className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/15 border border-amber-400/20 hover:border-amber-400/45 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
         >
           <TrophyIcon size={15} />
           <span>View {playerName}&apos;s Scoreboard &amp; Pokédex</span>

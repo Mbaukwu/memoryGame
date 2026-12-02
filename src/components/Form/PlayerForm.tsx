@@ -28,14 +28,6 @@ import { DifficultySection } from "./DifficultySection";
 import { GenerationSection } from "./GenerationSection";
 import { SoundSection } from "./SoundSection";
 
-const LOGO_IMAGES = [
-  "/images/49.svg",
-  "/images/14.svg",
-  "/images/16.svg",
-  "/images/pokemon-p2-14.svg",
-  "/images/pokemon-p2-87.svg",
-];
-
 export const PlayerForm = memo(() => {
   const configureGame = useGameStore((state) => state.configureGame);
   const difficulty = useGameStore((state) => state.difficulty);
@@ -57,17 +49,9 @@ export const PlayerForm = memo(() => {
   const navigate = useNavigate();
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
   const [copiedDaily, setCopiedDaily] = useState(false);
-  const [logoIndex, setLogoIndex] = useState(0);
 
   useEffect(() => {
     soundManager.playMenuMusic();
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setLogoIndex((prev) => (prev + 1) % LOGO_IMAGES.length);
-    }, 3000);
-    return () => clearInterval(interval);
   }, []);
 
   const todayKey = getTodayDateKey();
@@ -176,9 +160,8 @@ export const PlayerForm = memo(() => {
           <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-3 sm:gap-4 lg:gap-5">
             <div className="w-20 h-20 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-xl bg-white/[0.04] border border-white/10 p-2 flex items-center justify-center flex-shrink-0">
               <img
-                key={LOGO_IMAGES[logoIndex]}
-                src={LOGO_IMAGES[logoIndex]}
-                className="w-full h-full object-contain transition-transform duration-300"
+                src="/images/49.svg"
+                className="w-full h-full object-contain"
                 alt="Memory Monsters Logo"
               />
             </div>
@@ -192,12 +175,12 @@ export const PlayerForm = memo(() => {
             </div>
           </div>
 
-          <nav className="flex items-center gap-5 flex-shrink-0">
+          <nav className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               type="button"
               onClick={() => navigate("/instructions")}
               disabled={isLoading}
-              className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/15 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
             >
               <BookIcon size={15} />
               <span>How to Play</span>
@@ -206,7 +189,7 @@ export const PlayerForm = memo(() => {
               type="button"
               onClick={() => navigate("/scores")}
               disabled={isLoading}
-              className="text-amber-300 hover:text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4 disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-transparent hover:border-amber-400/25 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
             >
               <TrophyIcon size={15} />
               <span>Scores</span>
@@ -230,9 +213,9 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={() => setSelectedMode("classic")}
-                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${selectedMode === "classic"
-                      ? "bg-[#D4742a] text-white shadow-sm"
-                      : "text-slate-400 hover:text-white"
+                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${selectedMode === "classic"
+                      ? "bg-[#D4742a] hover:bg-[#e07d32] text-white shadow-sm"
+                      : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                 >
                   <PokeballIcon size={15} />
@@ -241,9 +224,9 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={() => setSelectedMode("daily")}
-                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${selectedMode === "daily"
-                      ? "bg-amber-500/25 text-amber-200 border border-amber-400/40"
-                      : "text-slate-400 hover:text-white"
+                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${selectedMode === "daily"
+                      ? "bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40"
+                      : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                 >
                   <CalendarIcon size={15} />
@@ -305,7 +288,7 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={handleCopyDailyBadge}
-                  className="w-full py-3 px-5 rounded-lg font-display font-bold text-sm sm:text-base text-white bg-[#D4742a] hover:bg-[#df8036] border-b-4 border-[#8f4710] transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 px-5 rounded-lg font-display font-bold text-sm sm:text-base text-white bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 border-b-4 border-[#8f4710] shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2"
                 >
                   {copiedDaily ? <CheckIcon size={17} /> : <ShareIcon size={17} />}
                   <span>{copiedDaily ? "Copied to Clipboard" : "Share Daily Result"}</span>
@@ -324,7 +307,7 @@ export const PlayerForm = memo(() => {
                   disabled={isLoading || isSubmitting}
                   className={`w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white transition-all flex items-center justify-center gap-2.5 ${isLoading || isSubmitting
                       ? "bg-slate-700 cursor-not-allowed border-b-4 border-slate-900 text-slate-300"
-                      : "bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30"
+                      : "bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 border-b-4 border-[#8f4710] shadow-lg shadow-black/30 hover:shadow-[0_10px_24px_-6px_rgba(212,116,42,0.55)]"
                     }`}
                 >
                   <span>

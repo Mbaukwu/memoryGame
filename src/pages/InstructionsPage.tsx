@@ -1,9 +1,11 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../constants/gameConstants";
 import { useTrainerStore } from "../stores/trainerStore";
 import { type Difficulty, type PokemonGeneration } from "../types/gameType";
+import { markPageBooted } from "../utils/bootState";
 import { formatSecondsToClock } from "../utils/gameUtils";
+import { soundManager } from "../utils/soundUtils";
 import Background from "../components/UI/Background";
 import {
   ArrowLeftIcon,
@@ -28,9 +30,14 @@ export const InstructionsPage = memo(() => {
   const navigate = useNavigate();
   const resetOnboarding = useTrainerStore((state) => state.resetOnboarding);
 
+  useEffect(() => {
+    markPageBooted();
+    soundManager.playMenuMusic();
+  }, []);
+
   const handleReplayIntro = () => {
     resetOnboarding();
-    navigate("/");
+    navigate("/", { replace: true, state: { replayIntro: true } });
   };
 
   return (
@@ -53,18 +60,18 @@ export const InstructionsPage = memo(() => {
               </div>
             </div>
 
-            <nav className="flex items-center gap-5">
+            <nav className="flex items-center gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={handleReplayIntro}
-                className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium transition-colors hover:underline underline-offset-4"
+                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 text-xs sm:text-sm font-medium transition-all"
               >
                 Replay Intro
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/scores")}
-                className="text-amber-300 hover:text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
+                className="px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all"
               >
                 <TrophyIcon size={15} />
                 <span>Scores</span>
@@ -72,7 +79,7 @@ export const InstructionsPage = memo(() => {
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="text-[#e5893f] hover:text-orange-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
+                className="px-3 py-1.5 rounded-lg bg-[#D4742a]/15 hover:bg-[#D4742a]/25 border border-[#D4742a]/40 hover:border-[#e5893f] text-[#e5893f] hover:text-orange-200 active:scale-95 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ArrowLeftIcon size={15} />
                 <span>Play Setup</span>
@@ -236,11 +243,12 @@ export const InstructionsPage = memo(() => {
                 </div>
                 <div>
                   <h3 className="font-semibold text-white text-sm">
-                    Player-Scoped Scoreboard
+                    Pokédex Catches &amp; Daily Shinies
                   </h3>
                   <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Win a round to catch 1–3 Pokémon based on your star rating (1–3★), and
-                    win Daily Challenges for 2× XP, streaks, and guaranteed Shiny unlocks.
+                    Easy always catches 1 Pokémon. Medium catches 1 (or 2 on fast clears),
+                    while Hard catches 2–3 when you beat the clock quickly — and Daily
+                    wins guarantee a Shiny unlock!
                   </p>
                 </div>
               </div>

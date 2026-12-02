@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 2px solid rgba(229, 137, 63, 0.8);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes buttonSheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
 @font-face {
   font-family: 'Saira';
   src: url('./assets/fonts/static/Saira-Regular.ttf') format('truetype');

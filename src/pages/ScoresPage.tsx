@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Background from "../components/UI/Background";
 import {
@@ -20,7 +20,9 @@ import {
   type ISavedScore,
   type PokemonGeneration,
 } from "../types/gameType";
+import { markPageBooted } from "../utils/bootState";
 import { formatSecondsToClock } from "../utils/gameUtils";
+import { soundManager } from "../utils/soundUtils";
 
 type DifficultyFilter = "all" | "easy" | "medium" | "hard";
 type ScoreViewTab = "history" | "pokedex";
@@ -29,6 +31,11 @@ type PokedexFilter = "all" | "shiny";
 export const ScoresPage = memo(() => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    markPageBooted();
+    soundManager.playMenuMusic();
+  }, []);
 
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
@@ -224,11 +231,11 @@ export const ScoresPage = memo(() => {
               </div>
             </div>
 
-            <nav className="flex items-center gap-5">
+            <nav className="flex items-center gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={() => navigate("/instructions")}
-                className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
+                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all"
               >
                 <BookIcon size={15} />
                 <span>How to Play</span>
@@ -236,7 +243,7 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="text-[#e5893f] hover:text-orange-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors hover:underline underline-offset-4"
+                className="px-3 py-1.5 rounded-lg bg-[#D4742a]/15 hover:bg-[#D4742a]/25 border border-[#D4742a]/40 hover:border-[#e5893f] text-[#e5893f] hover:text-orange-200 active:scale-95 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ArrowLeftIcon size={15} />
                 <span>Play Setup</span>
@@ -250,10 +257,10 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => setSelectedPlayerKey("all")}
-                className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors ${
+                className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-all active:scale-95 ${
                   effectivePlayerKey === "all"
-                    ? "bg-purple-600/35 border-purple-400 text-white"
-                    : "bg-[#100c18] border-white/10 text-slate-300 hover:border-white/25"
+                    ? "bg-purple-600/35 hover:bg-purple-600/45 border-purple-400 text-white"
+                    : "bg-[#100c18] hover:bg-white/5 border-white/10 hover:border-white/30 text-slate-300 hover:text-white"
                 }`}
               >
                 All Trainers ({allScores.length})
@@ -263,10 +270,10 @@ export const ScoresPage = memo(() => {
                   key={player.playerKey}
                   type="button"
                   onClick={() => setSelectedPlayerKey(player.playerKey)}
-                  className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-colors capitalize ${
+                  className={`px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold border transition-all active:scale-95 capitalize ${
                     effectivePlayerKey === player.playerKey
-                      ? "bg-[#D4742a]/25 border-[#D4742a] text-white"
-                      : "bg-[#100c18] border-white/10 text-slate-300 hover:border-white/25"
+                      ? "bg-[#D4742a]/25 hover:bg-[#D4742a]/35 border-[#D4742a] text-white"
+                      : "bg-[#100c18] hover:bg-white/5 border-white/10 hover:border-white/30 text-slate-300 hover:text-white"
                   }`}
                 >
                   {player.displayName} ({player.wins}W - {player.losses}L)
@@ -278,7 +285,7 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={handleExport}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 bg-[#100c18] hover:bg-white/10 border border-white/15 flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 hover:text-white bg-[#100c18] hover:bg-white/10 border border-white/15 hover:border-white/30 active:scale-95 flex items-center gap-1.5 transition-all"
               >
                 <DownloadIcon size={14} />
                 <span>Export Save</span>
@@ -286,7 +293,7 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 bg-[#100c18] hover:bg-white/10 border border-white/15 flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 hover:text-white bg-[#100c18] hover:bg-white/10 border border-white/15 hover:border-white/30 active:scale-95 flex items-center gap-1.5 transition-all"
               >
                 <UploadIcon size={14} />
                 <span>Import Save</span>
@@ -302,7 +309,7 @@ export const ScoresPage = memo(() => {
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="px-3 py-1.5 rounded-md text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/25 hover:border-rose-400/60 active:scale-95 flex items-center gap-1.5 transition-all"
                 >
                   <TrashIcon size={14} />
                   <span>
@@ -381,10 +388,10 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => setViewTab("history")}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
                   viewTab === "history"
-                    ? "bg-[#D4742a] text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#D4742a] hover:bg-[#e07d32] text-white"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <TrophyIcon size={14} />
@@ -393,10 +400,10 @@ export const ScoresPage = memo(() => {
               <button
                 type="button"
                 onClick={() => setViewTab("pokedex")}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
                   viewTab === "pokedex"
-                    ? "bg-[#D4742a] text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[#D4742a] hover:bg-[#e07d32] text-white"
+                    : "text-slate-400 hover:text-white hover:bg-white/5"
                 }`}
               >
                 <PokeballIcon size={14} />
@@ -413,10 +420,10 @@ export const ScoresPage = memo(() => {
                     key={tab}
                     type="button"
                     onClick={() => setDifficultyFilter(tab)}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-colors ${
+                    className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-all active:scale-95 ${
                       difficultyFilter === tab
-                        ? "bg-white/15 border-white/40 text-white"
-                        : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                        ? "bg-white/15 hover:bg-white/20 border-white/40 text-white"
+                        : "bg-transparent hover:bg-white/5 border-white/10 hover:border-white/25 text-slate-400 hover:text-white"
                     }`}
                   >
                     {tab}
@@ -428,10 +435,10 @@ export const ScoresPage = memo(() => {
                 <button
                   type="button"
                   onClick={() => setPokedexFilter("all")}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border transition-all active:scale-95 ${
                     pokedexFilter === "all"
-                      ? "bg-white/15 border-white/40 text-white"
-                      : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                      ? "bg-white/15 hover:bg-white/20 border-white/40 text-white"
+                      : "bg-transparent hover:bg-white/5 border-white/10 hover:border-white/25 text-slate-400 hover:text-white"
                   }`}
                 >
                   All Caught ({pokedexData.totalCaught})
@@ -439,10 +446,10 @@ export const ScoresPage = memo(() => {
                 <button
                   type="button"
                   onClick={() => setPokedexFilter("shiny")}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold border flex items-center gap-1 transition-colors ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border flex items-center gap-1 transition-all active:scale-95 ${
                     pokedexFilter === "shiny"
-                      ? "bg-amber-500/20 border-amber-400 text-amber-200"
-                      : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                      ? "bg-amber-500/20 hover:bg-amber-500/30 border-amber-400 text-amber-200"
+                      : "bg-transparent hover:bg-amber-500/10 border-white/10 hover:border-amber-400/30 text-slate-400 hover:text-amber-200"
                   }`}
                 >
                   <SparklesIcon size={13} />

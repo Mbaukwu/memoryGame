@@ -134,10 +134,10 @@ export const GameStats = memo(() => {
             onClick={handleToggleMusic}
             title={musicEnabled ? "Mute music" : "Unmute music"}
             aria-label={musicEnabled ? "Mute music" : "Unmute music"}
-            className={`p-2.5 rounded-lg border transition-colors ${
+            className={`p-2.5 rounded-lg border transition-all active:scale-95 ${
               musicEnabled
-                ? "bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border-purple-400/40"
-                : "bg-white/5 hover:bg-white/15 text-slate-500 border-white/15"
+                ? "bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border-purple-400/40 hover:border-purple-300"
+                : "bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white border-white/15 hover:border-white/30"
             }`}
           >
             <MusicIcon size={17} />
@@ -148,10 +148,10 @@ export const GameStats = memo(() => {
             onClick={handleToggleSound}
             title={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
             aria-label={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
-            className={`p-2.5 rounded-lg border transition-colors ${
+            className={`p-2.5 rounded-lg border transition-all active:scale-95 ${
               soundEnabled
-                ? "bg-[#D4742a]/20 hover:bg-[#D4742a]/30 text-[#f0a56b] border-[#e5893f]/40"
-                : "bg-white/5 hover:bg-white/15 text-slate-500 border-white/15"
+                ? "bg-[#D4742a]/20 hover:bg-[#D4742a]/35 text-[#f0a56b] border-[#e5893f]/40 hover:border-[#e5893f]"
+                : "bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white border-white/15 hover:border-white/30"
             }`}
           >
             {soundEnabled ? <VolumeOnIcon size={17} /> : <VolumeOffIcon size={17} />}
@@ -161,7 +161,7 @@ export const GameStats = memo(() => {
             <button
               type="button"
               onClick={handleTogglePause}
-              className="px-3.5 py-2 bg-purple-600/25 hover:bg-purple-600/40 text-white rounded-lg border border-purple-400/40 transition-colors font-semibold text-sm whitespace-nowrap flex items-center gap-1.5"
+              className="px-3.5 py-2 bg-purple-600/25 hover:bg-purple-600/45 text-white rounded-lg border border-purple-400/40 hover:border-purple-300 active:scale-95 transition-all font-semibold text-sm whitespace-nowrap flex items-center gap-1.5"
             >
               {gameStatus === "paused" ? <PlayIcon size={15} /> : <PauseIcon size={15} />}
               <span>{gameStatus === "paused" ? "Resume" : "Pause"}</span>
@@ -171,7 +171,7 @@ export const GameStats = memo(() => {
           <button
             type="button"
             onClick={handleQuit}
-            className="px-4 py-2 bg-rose-500/15 hover:bg-rose-500/35 text-rose-200 rounded-lg border border-rose-400/40 transition-colors font-semibold text-sm whitespace-nowrap"
+            className="px-4 py-2 bg-rose-500/15 hover:bg-rose-500/35 text-rose-200 hover:text-white rounded-lg border border-rose-400/40 hover:border-rose-300 active:scale-95 transition-all font-semibold text-sm whitespace-nowrap"
           >
             Quit
           </button>
@@ -221,10 +221,10 @@ export const GameStats = memo(() => {
               type="button"
               onClick={handleToggleMusic}
               aria-label={musicEnabled ? "Mute music" : "Unmute music"}
-              className={`p-1.5 rounded-md border ${
+              className={`p-1.5 rounded-md border transition-all active:scale-95 ${
                 musicEnabled
-                  ? "bg-purple-500/20 text-purple-200 border-purple-400/40"
-                  : "bg-white/5 text-slate-500 border-white/15"
+                  ? "bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 border-purple-400/40"
+                  : "bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white border-white/15"
               }`}
             >
               <MusicIcon size={15} />
@@ -233,10 +233,10 @@ export const GameStats = memo(() => {
               type="button"
               onClick={handleToggleSound}
               aria-label={soundEnabled ? "Mute sound effects" : "Unmute sound effects"}
-              className={`p-1.5 rounded-md border ${
+              className={`p-1.5 rounded-md border transition-all active:scale-95 ${
                 soundEnabled
-                  ? "bg-[#D4742a]/20 text-[#f0a56b] border-[#e5893f]/40"
-                  : "bg-white/5 text-slate-500 border-white/15"
+                  ? "bg-[#D4742a]/20 hover:bg-[#D4742a]/35 text-[#f0a56b] border-[#e5893f]/40"
+                  : "bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white border-white/15"
               }`}
             >
               {soundEnabled ? <VolumeOnIcon size={15} /> : <VolumeOffIcon size={15} />}
@@ -246,7 +246,7 @@ export const GameStats = memo(() => {
                 type="button"
                 onClick={handleTogglePause}
                 aria-label={gameStatus === "paused" ? "Resume game" : "Pause game"}
-                className="p-1.5 bg-purple-600/30 hover:bg-purple-600/45 text-white rounded-md border border-purple-400/40"
+                className="p-1.5 bg-purple-600/30 hover:bg-purple-600/50 text-white rounded-md border border-purple-400/40 active:scale-95 transition-all"
               >
                 {gameStatus === "paused" ? <PlayIcon size={15} /> : <PauseIcon size={15} />}
               </button>
@@ -254,7 +254,7 @@ export const GameStats = memo(() => {
             <button
               type="button"
               onClick={handleQuit}
-              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 rounded-md border border-rose-400/40 font-semibold text-xs"
+              className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 hover:text-white rounded-md border border-rose-400/40 active:scale-95 transition-all font-semibold text-xs"
             >
               Quit
             </button>

@@ -93,7 +93,7 @@ export const DifficultySection = ({
               />
 
               <div
-                className={`h-full rounded-lg bg-[#110d1b]/90 border-2 border-white/10 p-3.5 sm:p-4 transition-all flex sm:flex-col items-center sm:items-stretch justify-between gap-3 ${item.accentHover} ${item.accentChecked}`}
+                className={`h-full rounded-lg bg-[#110d1b]/90 hover:bg-[#171226] border-2 border-white/10 p-3.5 sm:p-4 transition-all hover:-translate-y-0.5 active:translate-y-0 flex sm:flex-col items-center sm:items-stretch justify-between gap-3 ${item.accentHover} ${item.accentChecked}`}
               >
                 {/* Top row: artwork + grid diagram */}
                 <div className="flex items-center sm:justify-between gap-3 w-auto sm:w-full">

@@ -198,7 +198,32 @@ export function pickDailyShinyUnlock(params: {
   return pool[idx] ?? pool[0] ?? null;
 }
 
-// Stricter catch rule: earn 1-3 caught Pokémon per win (equal to stars earned), prioritizing uncaught IDs
+// Difficulty + speed-based catch count:
+// Easy: always 1; Medium: usually 1 (2 only on >= 45% time left);
+// Hard: usually 2 (3 on >= 40% time left, 1 if < 15% time left).
+export function calculateCaughtPokemonCount(params: {
+  difficulty: Difficulty;
+  timeRemaining: number;
+  timeLimit: number;
+}): 1 | 2 | 3 {
+  const { difficulty, timeRemaining, timeLimit } = params;
+  if (difficulty === "easy") {
+    return 1;
+  }
+
+  const safeLimit = Math.max(1, timeLimit);
+  const timeRatio = Math.max(0, Math.min(1, timeRemaining / safeLimit));
+
+  if (difficulty === "medium") {
+    return timeRatio >= 0.45 ? 2 : 1;
+  }
+
+  if (timeRatio >= 0.4) return 3;
+  if (timeRatio < 0.15) return 1;
+  return 2;
+}
+
+// Prioritize uncaught Pokémon from the completed board up to the earned catch count
 export function pickCaughtPokemonRewards(params: {
   cards: ICard[];
   existingCaughtIds: number[];

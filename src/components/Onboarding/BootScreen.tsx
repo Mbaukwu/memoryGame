@@ -27,19 +27,33 @@ function preloadImages(): Promise<void> {
 
 interface BootScreenProps {
   onComplete: () => void;
+  skipBootDelay?: boolean;
 }
 
-export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
+export const BootScreen = memo(({ onComplete, skipBootDelay = false }: BootScreenProps) => {
   const hasHydrated = useTrainerStore((state) => state.hasHydrated);
   const soundEnabled = useTrainerStore((state) => state.soundEnabled);
   const musicEnabled = useTrainerStore((state) => state.musicEnabled);
   const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
   const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
 
-  const [assetsReady, setAssetsReady] = useState(false);
+  const [assetsReady, setAssetsReady] = useState(skipBootDelay);
+  const [logoIndex, setLogoIndex] = useState(0);
+
+  // Cycle starter monster sprites on the Tap to Enter card
+  useEffect(() => {
+    if (!assetsReady) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const interval = setInterval(() => {
+      setLogoIndex((prev) => (prev + 1) % PRELOAD_IMAGES.length);
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [assetsReady]);
 
   // Preload starter SVG sprites + audio while the initial HTML splash stays on screen
   useEffect(() => {
+    if (skipBootDelay) return;
     let cancelled = false;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const minDelayMs = reducedMotion ? 0 : 480;
@@ -61,7 +75,7 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [skipBootDelay]);
 
   const isReady = hasHydrated && assetsReady;
 
@@ -90,11 +104,6 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
     if (!isReady) return;
     await soundManager.unlockAudio();
     soundManager.startWelcomeAudio();
-    try {
-      sessionStorage.setItem("mm_booted", "1");
-    } catch {
-      // Ignore storage errors
-    }
     onComplete();
   }, [isReady, onComplete]);
 
@@ -120,9 +129,10 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
       <div className="w-full max-w-md bg-[#181326]/78 backdrop-blur-md border border-purple-400/30 rounded-xl p-8 shadow-[0_18px_50px_rgba(0,0,0,0.55)] flex flex-col items-center gap-5">
         <div className="w-24 h-24 rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-center">
           <img
-            src="/images/49.svg"
+            key={PRELOAD_IMAGES[logoIndex]}
+            src={PRELOAD_IMAGES[logoIndex]}
             alt="Memory Monsters"
-            className="w-full h-full object-contain drop-shadow-lg"
+            className="w-full h-full object-contain drop-shadow-lg transition-transform duration-300"
           />
         </div>
 
@@ -135,24 +145,32 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
           </p>
         </div>
 
-        <div className="w-full space-y-3 pt-1">
+        <div className="w-full space-y-3.5 pt-1">
           <button
             type="button"
             onClick={() => void handleEnter()}
-            className="w-full py-3 px-6 rounded-lg font-display font-bold text-base text-white bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="group relative w-full overflow-hidden py-3.5 px-6 rounded-xl font-display font-bold text-base tracking-wide text-white bg-gradient-to-r from-[#D4742a] via-[#e5893f] to-[#D4742a] hover:from-[#e07d32] hover:via-[#f09750] hover:to-[#e07d32] border-b-4 border-[#8f4710] ring-1 ring-inset ring-white/25 shadow-[0_10px_28px_-6px_rgba(212,116,42,0.65)] hover:shadow-[0_14px_34px_-4px_rgba(229,137,63,0.85)] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 transition-all duration-200 flex items-center justify-center gap-2.5"
           >
-            <PlayIcon size={17} />
-            <span>Tap to Enter</span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:animate-[buttonSheen_0.75s_ease-in-out]"
+            />
+            <span className="relative flex items-center gap-2.5">
+              <span className="w-7 h-7 rounded-lg bg-black/20 border border-white/20 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                <PlayIcon size={15} />
+              </span>
+              <span>Tap to Enter</span>
+            </span>
           </button>
 
           <div className="flex items-center justify-center gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setMusicEnabled(!musicEnabled)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 ${
                 musicEnabled
-                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white hover:bg-[#D4742a]/25 hover:border-[#e5893f]"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/25"
               }`}
             >
               <MusicIcon size={13} />
@@ -162,10 +180,10 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95 ${
                 soundEnabled
-                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white hover:bg-[#D4742a]/25 hover:border-[#e5893f]"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-white hover:bg-white/10 hover:border-white/25"
               }`}
             >
               {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
