@@ -36,6 +36,7 @@ export interface IPlayerInfo {
   difficulty: Difficulty;
   generation: PokemonGeneration;
   soundEnabled: boolean;
+  musicEnabled: boolean;
   gameMode?: GameMode;
 }
 
@@ -62,6 +63,7 @@ export interface IDailyChallengeRecord {
   moves: number;
   timeLeft: number;
   playerName: string;
+  attemptsUsed?: number;
 }
 
 export interface IDailyStreak {

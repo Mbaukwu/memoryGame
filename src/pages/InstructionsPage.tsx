@@ -1,8 +1,11 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../constants/gameConstants";
+import { useTrainerStore } from "../stores/trainerStore";
 import { type Difficulty, type PokemonGeneration } from "../types/gameType";
+import { markPageBooted } from "../utils/bootState";
 import { formatSecondsToClock } from "../utils/gameUtils";
+import { soundManager } from "../utils/soundUtils";
 import Background from "../components/UI/Background";
 import {
   ArrowLeftIcon,
@@ -10,14 +13,14 @@ import {
   PauseIcon,
   PokeballIcon,
   ShuffleIcon,
+  SparklesIcon,
   TimerIcon,
   TrophyIcon,
-  VolumeOnIcon,
 } from "../components/UI/Icons";
 
 const DIFFICULTIES: { key: Difficulty; label: string; shuffleDesc: string }[] = [
   { key: "easy", label: "Easy", shuffleDesc: "None" },
-  { key: "medium", label: "Medium", shuffleDesc: "Once at 50% time left" },
+  { key: "medium", label: "Medium", shuffleDesc: "Once at halfway (1:30 left)" },
   { key: "hard", label: "Hard", shuffleDesc: "Every 30 seconds" },
 ];
 
@@ -25,6 +28,17 @@ const GENERATIONS: PokemonGeneration[] = ["gen1", "gen2", "gen3", "all"];
 
 export const InstructionsPage = memo(() => {
   const navigate = useNavigate();
+  const resetOnboarding = useTrainerStore((state) => state.resetOnboarding);
+
+  useEffect(() => {
+    markPageBooted();
+    soundManager.playMenuMusic();
+  }, []);
+
+  const handleReplayIntro = () => {
+    resetOnboarding();
+    navigate("/", { replace: true, state: { replayIntro: true } });
+  };
 
   return (
     <Background>
@@ -38,52 +52,62 @@ export const InstructionsPage = memo(() => {
               </div>
               <div>
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                  Field Guide
+                  How to Play
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Rules, modes, timers, and scoring reference
+                  Everything you need to know before your first flip
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <nav className="flex items-center gap-3 sm:gap-4">
               <button
                 type="button"
-                onClick={() => navigate("/scores")}
-                className="px-3.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+                onClick={handleReplayIntro}
+                className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 text-xs sm:text-sm font-medium transition-all"
+              >
+                Replay Intro
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/scores", { replace: true })}
+                className="px-2.5 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all"
               >
                 <TrophyIcon size={15} />
                 <span>Scores</span>
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/")}
-                className="px-3.5 py-2 rounded-lg bg-[#D4742a] hover:bg-[#df8036] border-b-2 border-[#924a13] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors"
+                onClick={() =>
+                  navigate("/", { replace: true, state: { returnedToSetup: true } })
+                }
+                className="px-3 py-1.5 rounded-lg bg-[#D4742a]/15 hover:bg-[#D4742a]/25 border border-[#D4742a]/40 hover:border-[#e5893f] text-[#e5893f] hover:text-orange-200 active:scale-95 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ArrowLeftIcon size={15} />
                 <span>Play Setup</span>
               </button>
-            </div>
+            </nav>
           </header>
 
           {/* Body */}
           <div className="p-5 sm:p-8 space-y-8 bg-[#181326]/75">
-            {/* Section 1: Setup & Modes */}
+            {/* Section 1: Game Modes */}
             <section className="grid md:grid-cols-2 gap-4 lg:gap-6">
               <div className="bg-[#100c18] border border-white/10 rounded-lg p-5">
                 <div className="flex items-center gap-2.5 mb-2.5">
                   <PokeballIcon size={17} className="text-[#e5893f]" />
                   <h2 className="font-display text-lg font-bold text-white">
-                    Classic Mode (Mix &amp; Match)
+                    Classic Mode
                   </h2>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Enter a trainer name (2–20 characters; letters, numbers, spaces, and
-                  hyphens allowed). <strong className="text-white">Difficulty</strong> and{" "}
-                  <strong className="text-white">Pokémon Generation</strong> are independent —
-                  combine any board size with any era, such as{" "}
-                  <span className="text-[#e5893f] font-semibold">Easy + All Gens</span> or{" "}
-                  <span className="text-[#e5893f] font-semibold">Hard + Gen 1</span>.
+                  Type your Trainer name, then freely combine any{" "}
+                  <strong className="text-white">Difficulty</strong> with any{" "}
+                  <strong className="text-white">Pokémon Generation</strong> — like an{" "}
+                  <span className="text-[#e5893f] font-semibold">Easy</span> warm-up
+                  with <span className="text-[#e5893f] font-semibold">All Gens</span>, or
+                  a <span className="text-[#e5893f] font-semibold">Hard</span> Kanto run.
+                  Match every pair on the board before the timer runs out to win!
                 </p>
               </div>
 
@@ -95,29 +119,90 @@ export const InstructionsPage = memo(() => {
                   </h2>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  A shared global puzzle seeded by today&apos;s date so everyone gets the
-                  same Pokémon and layout. Daily mode locks to{" "}
-                  <strong className="text-white">Hard (40 cards)</strong> with{" "}
-                  <strong className="text-white">All Gens</strong>, records one counted
-                  attempt per day, and generates a shareable summary card.
+                  Every player faces the exact same{" "}
+                  <strong className="text-white">Hard (40-card · All Gens)</strong> puzzle
+                  each day. You get your first run plus up to{" "}
+                  <strong className="text-amber-300">3 replays</strong> if you run out of
+                  time. Win today&apos;s board to earn{" "}
+                  <strong className="text-white">2× XP</strong>, extend your{" "}
+                  <strong className="text-white">Daily Streak</strong>, unlock a{" "}
+                  <strong className="text-amber-300">Shiny Pokémon</strong>, and share your
+                  result card!
                 </p>
               </div>
             </section>
 
-            {/* Section 2: Difficulty Matrix Table */}
+            {/* Section 2: Catching Pokémon */}
+            <section className="bg-[#100c18] border border-emerald-400/25 rounded-xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <SparklesIcon size={18} className="text-emerald-300" />
+                  <h2 className="font-display text-lg font-bold text-white">
+                    How Catching Pokémon Works
+                  </h2>
+                </div>
+                <span className="text-xs text-slate-400">
+                  Uncaught board Pokémon are always caught first
+                </span>
+              </div>
+
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Clear a round to catch Pokémon from the cards you just matched and add
+                them to your <strong className="text-white">Pokédex</strong>. Tougher
+                boards and faster clears reward more catches:
+              </p>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="rounded-lg bg-emerald-500/[0.06] border border-emerald-400/25 p-3.5">
+                  <p className="font-display text-sm font-bold text-emerald-300">
+                    Easy · 1 Catch
+                  </p>
+                  <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Every win catches <strong className="text-white">1 Pokémon</strong>{" "}
+                    from the board.
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-amber-500/[0.06] border border-amber-400/25 p-3.5">
+                  <p className="font-display text-sm font-bold text-amber-300">
+                    Medium · 1 or 2 Catches
+                  </p>
+                  <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Usually catches <strong className="text-white">1 Pokémon</strong>.
+                    Finish fast with <strong className="text-white">1:21+ left</strong>{" "}
+                    (45% of the clock) to catch <strong className="text-white">2</strong>!
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-rose-500/[0.06] border border-rose-400/25 p-3.5">
+                  <p className="font-display text-sm font-bold text-rose-300">
+                    Hard · 1 to 3 Catches
+                  </p>
+                  <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Catches <strong className="text-white">2 Pokémon</strong> normally,{" "}
+                    <strong className="text-white">3</strong> if you finish with{" "}
+                    <strong className="text-white">1:00+ left</strong> (40%+), or{" "}
+                    <strong className="text-white">1</strong> if under{" "}
+                    <strong className="text-white">0:23</strong> remains.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Section 3: Difficulty Matrix Table */}
             <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Difficulty Breakdown
+                Board Sizes &amp; Timers
               </h2>
               <div className="bg-[#100c18] border border-white/10 rounded-lg overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
-                      <th className="py-3 px-4">Tier</th>
-                      <th className="py-3 px-4">Board</th>
-                      <th className="py-3 px-4">Round Timer</th>
-                      <th className="py-3 px-4">Per-Card Flip Ring</th>
-                      <th className="py-3 px-4">Mid-Game Shuffle</th>
+                      <th className="py-3 px-4">Difficulty</th>
+                      <th className="py-3 px-4">Cards</th>
+                      <th className="py-3 px-4">Clock</th>
+                      <th className="py-3 px-4">First-Card Ring</th>
+                      <th className="py-3 px-4">Board Shuffles</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5 text-slate-200 tabular-nums">
@@ -128,7 +213,9 @@ export const InstructionsPage = memo(() => {
                           <td className="py-3 px-4 font-display font-bold text-white">
                             {item.label}
                           </td>
-                          <td className="py-3 px-4">{cfg.pairs * 2} cards ({cfg.pairs} pairs)</td>
+                          <td className="py-3 px-4">
+                            {cfg.pairs * 2} cards ({cfg.pairs} pairs)
+                          </td>
                           <td className="py-3 px-4">{formatSecondsToClock(cfg.timeLimit)}</td>
                           <td className="py-3 px-4">
                             {cfg.flipTimerSeconds ? `${cfg.flipTimerSeconds.toFixed(1)}s` : "Off"}
@@ -142,10 +229,10 @@ export const InstructionsPage = memo(() => {
               </div>
             </section>
 
-            {/* Section 3: Generation Pools */}
+            {/* Section 4: Generation Pools */}
             <section className="space-y-3">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Pokémon Generation Pools
+                Pokémon Generations You Can Hunt
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {GENERATIONS.map((genKey) => {
@@ -174,60 +261,70 @@ export const InstructionsPage = memo(() => {
               </div>
             </section>
 
-            {/* Section 4: Mechanics & Controls */}
-            <section className="grid sm:grid-cols-2 gap-4">
-              <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
-                  <TimerIcon size={18} />
+            {/* Section 5: In-Game Controls & Progress */}
+            <section className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                During a Match &amp; Your Profile
+              </h2>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
+                    <TimerIcon size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-white text-sm">Flip Countdown Ring</h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      On Medium and Hard, opening your first card starts a countdown ring
+                      around it. Pick a second card before the ring closes, or your card
+                      flips back face-down.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-semibold text-white text-sm">Per-Card Flip Ring</h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    On Medium and Hard, flipping your first card starts a countdown ring on
-                    that card. Pick a second card before it expires or the first card flips
-                    back automatically.
-                  </p>
-                </div>
-              </div>
 
-              <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
-                  <ShuffleIcon size={18} />
+                <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
+                    <ShuffleIcon size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-white text-sm">Mid-Game Shuffles</h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      Watch for the 3-second warning banner — when it finishes, face-down
+                      cards swap spots. Pairs you have already matched never move, and
+                      shuffles stop once 1 pair is left.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-semibold text-white text-sm">Mid-Game Shuffles</h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    A 3-second warning banner appears before unmatched cards reshuffle
-                    positions. Any pairs you have already matched stay locked in place.
-                  </p>
-                </div>
-              </div>
 
-              <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
-                  <PauseIcon size={18} />
+                <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
+                    <PauseIcon size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-white text-sm">
+                      Pause, Music &amp; Sound FX
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      Need a breather? Hit Pause to freeze both clocks and hide the board.
+                      Music and Sound Effects can be toggled separately anytime from the
+                      start screen, setup, or top game bar.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-semibold text-white text-sm">Pause &amp; Resume</h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Pausing freezes both the round timer and any active flip countdown while
-                    masking the board behind a frosted overlay.
-                  </p>
-                </div>
-              </div>
 
-              <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-[#e5893f] flex-shrink-0">
-                  <VolumeOnIcon size={18} />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-white text-sm">
-                    Player-Scoped Scoreboard
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Every trainer name tracks its own wins, losses, best time, and fewest
-                    moves on the Scores page, with audio toggleable anytime in the header.
-                  </p>
+                <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-md bg-white/5 border border-white/10 flex items-center justify-center text-purple-300 flex-shrink-0">
+                    <TrophyIcon size={18} />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-white text-sm">
+                      Trainer Profiles, Stars &amp; Saves
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      Your Trainer name tracks your personal match history, star ratings
+                      (1–3★), Daily streaks, XP score, and caught Pokédex. Use Export /
+                      Import Save on the Scores screen to back up your profile anytime.
+                    </p>
+                  </div>
                 </div>
               </div>
             </section>

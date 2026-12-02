@@ -2,9 +2,13 @@ import type {
   Difficulty,
   GameMode,
   ICard,
+  IDailyChallengeRecord,
   IDailyStreak,
   IPokemon,
 } from "../types/gameType.ts";
+
+export const MAX_DAILY_REPLAYS = 3;
+export const MAX_DAILY_ATTEMPTS = 1 + MAX_DAILY_REPLAYS;
 
 export function normalizePlayerKey(name: string): string {
   return name.trim().toLowerCase();
@@ -196,4 +200,82 @@ export function pickDailyShinyUnlock(params: {
   const pool = unowned.length > 0 ? unowned : uniqueIds;
   const idx = Math.floor(rng() * pool.length);
   return pool[idx] ?? pool[0] ?? null;
+}
+
+// Difficulty + speed-based catch count:
+// Easy: always 1; Medium: usually 1 (2 only on >= 45% time left);
+// Hard: usually 2 (3 on >= 40% time left, 1 if < 15% time left).
+export function calculateCaughtPokemonCount(params: {
+  difficulty: Difficulty;
+  timeRemaining: number;
+  timeLimit: number;
+}): 1 | 2 | 3 {
+  const { difficulty, timeRemaining, timeLimit } = params;
+  if (difficulty === "easy") {
+    return 1;
+  }
+
+  const safeLimit = Math.max(1, timeLimit);
+  const timeRatio = Math.max(0, Math.min(1, timeRemaining / safeLimit));
+
+  if (difficulty === "medium") {
+    return timeRatio >= 0.45 ? 2 : 1;
+  }
+
+  if (timeRatio >= 0.4) return 3;
+  if (timeRatio < 0.15) return 1;
+  return 2;
+}
+
+// Prioritize uncaught Pokémon from the completed board up to the earned catch count
+export function pickCaughtPokemonRewards(params: {
+  cards: ICard[];
+  existingCaughtIds: number[];
+  count: number;
+  rng?: () => number;
+}): number[] {
+  const { cards, existingCaughtIds, count, rng = Math.random } = params;
+  if (cards.length === 0 || count <= 0) return [];
+
+  const uniqueIds = Array.from(new Set(cards.map((c) => c.pokemonId)));
+  const existingSet = new Set(existingCaughtIds);
+  const uncaught = uniqueIds.filter((id) => !existingSet.has(id));
+
+  if (uncaught.length === 0) return [];
+
+  const shuffledUncaught = shuffleCards(uncaught, rng);
+  return shuffledUncaught.slice(0, Math.min(count, shuffledUncaught.length));
+}
+
+export function getDailyAttemptSummary(
+  record: IDailyChallengeRecord | null | undefined,
+  maxAttempts: number = MAX_DAILY_ATTEMPTS
+): {
+  attemptsUsed: number;
+  replaysRemaining: number;
+  isLocked: boolean;
+} {
+  if (!record) {
+    return {
+      attemptsUsed: 0,
+      replaysRemaining: Math.max(0, maxAttempts - 1),
+      isLocked: false,
+    };
+  }
+
+  const attemptsUsed =
+    typeof record.attemptsUsed === "number"
+      ? record.attemptsUsed
+      : record.completed
+        ? maxAttempts
+        : 1;
+
+  const isLocked = record.result === "won" || attemptsUsed >= maxAttempts;
+  const replaysRemaining = isLocked ? 0 : Math.max(0, maxAttempts - attemptsUsed);
+
+  return {
+    attemptsUsed,
+    replaysRemaining,
+    isLocked,
+  };
 }

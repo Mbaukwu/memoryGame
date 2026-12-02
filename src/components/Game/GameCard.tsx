@@ -14,8 +14,10 @@ export const GameCard = memo(
     flipTimerTotal = 0,
     isShuffling = false,
   }: CardProps) => {
+    const isUnclickable = card.isFlipped || card.isMatched || isDisabled;
+
     const handleCardClick = () => {
-      if (card.isFlipped || card.isMatched || isDisabled) {
+      if (isUnclickable) {
         return;
       }
       onClick(card.id);
@@ -23,19 +25,32 @@ export const GameCard = memo(
 
     const showFlipRing =
       card.isFlipped && !card.isMatched && flipTimerTotal > 0 && flipTimerRemaining > 0;
-    const progress = showFlipRing ? Math.max(0, Math.min(1, flipTimerRemaining / flipTimerTotal)) : 0;
+    const progress = showFlipRing
+      ? Math.max(0, Math.min(1, flipTimerRemaining / flipTimerTotal))
+      : 0;
     const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
 
+    const ariaLabel = card.isMatched
+      ? `${card.pokemon.name}, matched`
+      : card.isFlipped
+        ? `${card.pokemon.name}, face up`
+        : "Hidden Pokémon card";
+
     return (
-      <div
+      <button
+        type="button"
         onClick={handleCardClick}
+        disabled={isUnclickable}
+        aria-label={ariaLabel}
         className={`
-          relative w-full h-full cursor-pointer select-none
+          relative w-full h-full block text-left border-0 bg-transparent p-0 select-none
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e5893f] rounded-xl
+          ${isUnclickable ? "cursor-default" : "cursor-pointer"}
           ${card.isMatched ? "opacity-60" : ""}
           ${card.isMismatched ? "animate-shake" : ""}
           ${isShuffling && !card.isMatched ? "scale-90 blur-[2px] rotate-6 transition-all duration-300" : ""}
           ${
-            !card.isFlipped && !card.isMatched && !isShuffling
+            !card.isFlipped && !card.isMatched && !isShuffling && !isDisabled
               ? "hover:scale-105 hover:brightness-110 transition-transform duration-300"
               : ""
           }
@@ -64,7 +79,8 @@ export const GameCard = memo(
             </div>
 
             {/* Card Front */}
-            <div className={`
+            <div
+              className={`
               absolute w-full h-full
               backface-hidden rotate-y-180
               rounded-xl bg-[#2f1135]/80
@@ -76,8 +92,9 @@ export const GameCard = memo(
                     : "border-[#7c3b09]"
               } shadow-xl
               flex flex-col items-center justify-center p-0.5 sm:p-2 overflow-hidden
-            `}>
-              {/* Per-Card Flip Countdown Ring (Feature 5) */}
+            `}
+            >
+              {/* Per-Card Flip Countdown Ring */}
               {showFlipRing && (
                 <div
                   className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 z-10 flex items-center justify-center"
@@ -127,7 +144,7 @@ export const GameCard = memo(
             </div>
           </div>
         </div>
-      </div>
+      </button>
     );
   },
   (prevProps, nextProps) => {

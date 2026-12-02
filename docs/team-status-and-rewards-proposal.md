@@ -99,4 +99,6 @@ All five of the following reward mechanics can run **100% client-side** (no back
 2. **Add XP + 1–3 Star calculation & Badges** and surface newly earned rewards directly inside `GameResultModal`.
 3. **Add Daily Streak + Guaranteed Shiny Daily Unlock** and wire Shiny artwork URLs.
 4. **Add Pokédex Collection & Cosmetics selector** (Card Backs + clearer Generation labels like `Kanto · Original 151`).
-5. *(Optional)* Swap custom SVG wrappers in `src/components/UI/Icons.tsx` to `lucide-react` after running `npm install lucide-react`.
+5. **Add Shareable Result Card** — visual match/Daily share card image/graphic alongside clipboard text sharing.
+6. **Add Supabase Sync & Global Daily Leaderboards** (powering XP ranks & cross-device profiles).
+7. *(Optional)* Swap custom SVG wrappers in `src/components/UI/Icons.tsx` to `lucide-react` after running `npm install lucide-react`.

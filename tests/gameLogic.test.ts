@@ -3,12 +3,15 @@ import test from "node:test";
 import { type ICard } from "../src/types/gameType.ts";
 import {
   areCardsMatching,
+  calculateCaughtPokemonCount,
   calculateWinRewards,
   computeNextDailyStreak,
   createGameCards,
   createSeededRng,
+  getDailyAttemptSummary,
   normalizePlayerKey,
   parseDateKeyToUtcDays,
+  pickCaughtPokemonRewards,
   pickDailyShinyUnlock,
   shuffleCards,
   shuffleUnmatchedOnly,
@@ -16,6 +19,7 @@ import {
 import {
   LEGACY_STORAGE_KEYS,
   migrateLegacyStorage,
+  parseTrainerBackup,
 } from "../src/utils/storageMigration.ts";
 
 function makeCard(id: string, pokemonId: number, overrides: Partial<ICard> = {}): ICard {
@@ -157,6 +161,109 @@ test("pickDailyShinyUnlock prioritizes unowned shiny pokemon", () => {
   assert.equal(picked, 150);
 });
 
+test("pickCaughtPokemonRewards caps catches at 1-3 based on star count and prioritizes uncaught", () => {
+  const cards = [
+    makeCard("1-a", 1),
+    makeCard("4-a", 4),
+    makeCard("7-a", 7),
+    makeCard("25-a", 25),
+    makeCard("133-a", 133),
+  ];
+
+  const oneStar = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4],
+    count: 1,
+    rng: () => 0.1,
+  });
+  assert.equal(oneStar.length, 1);
+  assert.ok([7, 25, 133].includes(oneStar[0]));
+
+  const threeStar = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4],
+    count: 3,
+    rng: () => 0.2,
+  });
+  assert.equal(threeStar.length, 3);
+  assert.deepEqual(threeStar.slice().sort((a, b) => a - b), [7, 25, 133]);
+
+  const allAlreadyOwned = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4, 7, 25, 133],
+    count: 3,
+  });
+  assert.equal(allAlreadyOwned.length, 0);
+});
+
+test("calculateCaughtPokemonCount scales by difficulty and speed", () => {
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "easy", timeRemaining: 175, timeLimit: 180 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "medium", timeRemaining: 60, timeLimit: 180 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "medium", timeRemaining: 90, timeLimit: 180 }),
+    2
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 10, timeLimit: 150 }),
+    1
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 40, timeLimit: 150 }),
+    2
+  );
+  assert.equal(
+    calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 75, timeLimit: 150 }),
+    3
+  );
+});
+
+test("getDailyAttemptSummary allows up to 3 replays before locking out", () => {
+  assert.deepEqual(getDailyAttemptSummary(null), {
+    attemptsUsed: 0,
+    replaysRemaining: 3,
+    isLocked: false,
+  });
+
+  const firstFail = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: false,
+    result: "lost",
+    moves: 28,
+    timeLeft: 0,
+    playerName: "Ash",
+    attemptsUsed: 1,
+  });
+  assert.deepEqual(firstFail, { attemptsUsed: 1, replaysRemaining: 3, isLocked: false });
+
+  const fourthFail = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: true,
+    result: "lost",
+    moves: 26,
+    timeLeft: 0,
+    playerName: "Ash",
+    attemptsUsed: 4,
+  });
+  assert.deepEqual(fourthFail, { attemptsUsed: 4, replaysRemaining: 0, isLocked: true });
+
+  const wonFirstTry = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: true,
+    result: "won",
+    moves: 22,
+    timeLeft: 45,
+    playerName: "Ash",
+    attemptsUsed: 1,
+  });
+  assert.deepEqual(wonFirstTry, { attemptsUsed: 1, replaysRemaining: 0, isLocked: true });
+});
+
 test("migrateLegacyStorage imports player profiles, scores, preferences, and daily attempt", () => {
   const data = new Map<string, string>([
     [LEGACY_STORAGE_KEYS.playerData, JSON.stringify({ playerName: "Suki" })],
@@ -212,4 +319,38 @@ test("migrateLegacyStorage imports player profiles, scores, preferences, and dai
   assert.equal(migrated.profiles.suki.dailyAttempts["2026-12-01"]?.moves, 26);
   assert.equal(migrated.profiles.precious.totalLosses, 1);
   assert.equal(migrated.profiles.precious.scores.length, 1);
+});
+
+test("parseTrainerBackup validates backup files and rejects invalid JSON", () => {
+  const validPayload = JSON.stringify({
+    app: "memory-monsters",
+    version: 1,
+    exportedAt: "2026-12-01T12:00:00.000Z",
+    profiles: {
+      ash: {
+        playerKey: "ash",
+        displayName: "Ash",
+        scores: [],
+        totalWins: 3,
+        totalLosses: 1,
+        xp: 500,
+        dailyStreak: { current: 2, best: 2, lastWinDate: "2026-12-01" },
+        dailyAttempts: {},
+        pokedex: { caughtIds: [25], shinyIds: [25] },
+      },
+    },
+  });
+
+  const parsed = parseTrainerBackup(validPayload);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.payload.profiles.ash.xp, 500);
+    assert.deepEqual(parsed.payload.profiles.ash.pokedex.shinyIds, [25]);
+  }
+
+  const invalid = parseTrainerBackup("{bad json");
+  assert.equal(invalid.ok, false);
+
+  const wrongApp = parseTrainerBackup(JSON.stringify({ app: "other", version: 1 }));
+  assert.equal(wrongApp.ok, false);
 });

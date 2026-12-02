@@ -7,6 +7,11 @@ import { useGameStore } from "../../stores/gameStore";
 import { useTrainerStore } from "../../stores/trainerStore";
 import { type GameMode, type IPlayerInfo } from "../../types/gameType";
 import {
+  MAX_DAILY_ATTEMPTS,
+  getDailyAttemptSummary,
+} from "../../utils/gameLogic";
+import { soundManager } from "../../utils/soundUtils";
+import {
   formatDailyShareText,
   formatSecondsToClock,
   getTodayDateKey,
@@ -16,22 +21,16 @@ import {
   BookIcon,
   CalendarIcon,
   CheckIcon,
+  FlameIcon,
   PokeballIcon,
   ShareIcon,
+  SparklesIcon,
   TrainerIcon,
   TrophyIcon,
 } from "../UI/Icons";
 import { DifficultySection } from "./DifficultySection";
 import { GenerationSection } from "./GenerationSection";
 import { SoundSection } from "./SoundSection";
-
-const LOGO_IMAGES = [
-  "/images/49.svg",
-  "/images/14.svg",
-  "/images/16.svg",
-  "/images/pokemon-p2-14.svg",
-  "/images/pokemon-p2-87.svg",
-];
 
 export const PlayerForm = memo(() => {
   const configureGame = useGameStore((state) => state.configureGame);
@@ -42,9 +41,11 @@ export const PlayerForm = memo(() => {
   const profiles = useTrainerStore((state) => state.profiles);
   const selectedGeneration = useTrainerStore((state) => state.selectedGeneration);
   const soundEnabled = useTrainerStore((state) => state.soundEnabled);
+  const musicEnabled = useTrainerStore((state) => state.musicEnabled);
   const setActiveProfile = useTrainerStore((state) => state.setActiveProfile);
   const setSelectedGeneration = useTrainerStore((state) => state.setSelectedGeneration);
   const setSoundEnabled = useTrainerStore((state) => state.setSoundEnabled);
+  const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
 
   const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
   const playerName = activeProfile?.displayName || "";
@@ -52,13 +53,9 @@ export const PlayerForm = memo(() => {
   const navigate = useNavigate();
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
   const [copiedDaily, setCopiedDaily] = useState(false);
-  const [logoIndex, setLogoIndex] = useState(0);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setLogoIndex((prev) => (prev + 1) % LOGO_IMAGES.length);
-    }, 3000);
-    return () => clearInterval(interval);
+    soundManager.playMenuMusic();
   }, []);
 
   const todayKey = getTodayDateKey();
@@ -76,6 +73,7 @@ export const PlayerForm = memo(() => {
       difficulty: difficulty || "medium",
       generation: selectedGeneration || "gen1",
       soundEnabled: soundEnabled ?? true,
+      musicEnabled: musicEnabled ?? true,
     },
     resolver: yupResolver(formSchema),
   });
@@ -84,12 +82,16 @@ export const PlayerForm = memo(() => {
   const watchedProfileKey = (watchedName || "").trim().toLowerCase();
   const watchedProfile = watchedProfileKey ? profiles[watchedProfileKey] : activeProfile;
   const todayDailyAttempt = watchedProfile?.dailyAttempts?.[todayKey] ?? null;
+  const dailyStatus = getDailyAttemptSummary(todayDailyAttempt, MAX_DAILY_ATTEMPTS);
 
   const handleClassicStart = useCallback(
     (data: IPlayerInfo) => {
+      void soundManager.unlockAudio();
       setActiveProfile(data.name);
       setSoundEnabled(data.soundEnabled);
+      setMusicEnabled(data.musicEnabled);
       setSelectedGeneration(data.generation);
+      soundManager.playGameMusic();
       configureGame({
         difficulty: data.difficulty,
         generation: data.generation,
@@ -97,23 +99,41 @@ export const PlayerForm = memo(() => {
       });
       navigate("/game");
     },
-    [setActiveProfile, setSoundEnabled, setSelectedGeneration, configureGame, navigate]
+    [
+      setActiveProfile,
+      setSoundEnabled,
+      setMusicEnabled,
+      setSelectedGeneration,
+      configureGame,
+      navigate,
+    ]
   );
 
   const handleDailyStart = useCallback(async () => {
     const isNameValid = await trigger("name");
     if (!isNameValid) return;
 
+    void soundManager.unlockAudio();
     const values = getValues();
     setActiveProfile(values.name);
     setSoundEnabled(values.soundEnabled);
+    setMusicEnabled(values.musicEnabled);
+    soundManager.playGameMusic();
     configureGame({
       difficulty: "hard",
       generation: "all",
       gameMode: "daily",
     });
     navigate("/game");
-  }, [trigger, getValues, setActiveProfile, setSoundEnabled, configureGame, navigate]);
+  }, [
+    trigger,
+    getValues,
+    setActiveProfile,
+    setSoundEnabled,
+    setMusicEnabled,
+    configureGame,
+    navigate,
+  ]);
 
   const handleFormSubmit = useCallback(
     (data: IPlayerInfo) => {
@@ -145,9 +165,8 @@ export const PlayerForm = memo(() => {
           <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-3 sm:gap-4 lg:gap-5">
             <div className="w-20 h-20 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-xl bg-white/[0.04] border border-white/10 p-2 flex items-center justify-center flex-shrink-0">
               <img
-                key={LOGO_IMAGES[logoIndex]}
-                src={LOGO_IMAGES[logoIndex]}
-                className="w-full h-full object-contain transition-transform duration-300"
+                src="/images/49.svg"
+                className="w-full h-full object-contain"
                 alt="Memory Monsters Logo"
               />
             </div>
@@ -156,17 +175,17 @@ export const PlayerForm = memo(() => {
                 Memory Monsters
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Match Pokémon pairs before the clock runs out
+                Test your memory. Catch monsters. Beat the clock.
               </p>
             </div>
           </div>
 
-          <nav className="flex items-center gap-2.5 flex-shrink-0">
+          <nav className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button
               type="button"
               onClick={() => navigate("/instructions")}
               disabled={isLoading}
-              className="px-3.5 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/15 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
             >
               <BookIcon size={15} />
               <span>How to Play</span>
@@ -175,7 +194,7 @@ export const PlayerForm = memo(() => {
               type="button"
               onClick={() => navigate("/scores")}
               disabled={isLoading}
-              className="px-3.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-transparent hover:border-amber-400/25 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all disabled:opacity-50"
             >
               <TrophyIcon size={15} />
               <span>Scores</span>
@@ -199,9 +218,9 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={() => setSelectedMode("classic")}
-                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${selectedMode === "classic"
-                      ? "bg-[#D4742a] text-white shadow-sm"
-                      : "text-slate-400 hover:text-white"
+                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${selectedMode === "classic"
+                      ? "bg-[#D4742a] hover:bg-[#e07d32] text-white shadow-sm"
+                      : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                 >
                   <PokeballIcon size={15} />
@@ -210,15 +229,26 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={() => setSelectedMode("daily")}
-                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${selectedMode === "daily"
-                      ? "bg-amber-500/25 text-amber-200 border border-amber-400/40"
-                      : "text-slate-400 hover:text-white"
+                  className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${selectedMode === "daily"
+                      ? "bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40"
+                      : "text-slate-400 hover:text-white hover:bg-white/5"
                     }`}
                 >
                   <CalendarIcon size={15} />
                   <span>Daily Challenge</span>
                 </button>
               </div>
+              {watchedProfile && (watchedProfile.dailyStreak.current > 0 || watchedProfile.xp > 0) && (
+                <div className="flex items-center justify-between text-[11px] text-slate-300 px-1 pt-0.5 tabular-nums">
+                  <span className="flex items-center gap-1 text-amber-300 font-semibold">
+                    <FlameIcon size={13} />
+                    <span>{watchedProfile.dailyStreak.current}d streak</span>
+                  </span>
+                  <span>
+                    {watchedProfile.xp} XP · {watchedProfile.pokedex.caughtIds.length} caught
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Trainer Name Input */}
@@ -250,7 +280,7 @@ export const PlayerForm = memo(() => {
             <SoundSection register={register} isLoading={isLoading} />
 
             {/* Daily Status / Submit Action */}
-            {selectedMode === "daily" && todayDailyAttempt ? (
+            {selectedMode === "daily" && dailyStatus.isLocked && todayDailyAttempt ? (
               <div className="space-y-3">
                 <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-100 flex items-center justify-between gap-2">
                   <span>
@@ -263,26 +293,44 @@ export const PlayerForm = memo(() => {
                 <button
                   type="button"
                   onClick={handleCopyDailyBadge}
-                  className="w-full py-3 px-5 rounded-lg font-display font-bold text-sm sm:text-base text-white bg-[#D4742a] hover:bg-[#df8036] border-b-4 border-[#8f4710] transition-all flex items-center justify-center gap-2"
+                  className="w-full py-3 px-5 rounded-lg font-display font-bold text-sm sm:text-base text-white bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 border-b-4 border-[#8f4710] shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2"
                 >
                   {copiedDaily ? <CheckIcon size={17} /> : <ShareIcon size={17} />}
                   <span>{copiedDaily ? "Copied to Clipboard" : "Share Daily Result"}</span>
                 </button>
               </div>
             ) : (
-              <button
-                type="submit"
-                disabled={isLoading || isSubmitting}
-                className={`w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white transition-all flex items-center justify-center gap-2.5 ${isLoading || isSubmitting
-                    ? "bg-slate-700 cursor-not-allowed border-b-4 border-slate-900 text-slate-300"
-                    : "bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30"
-                  }`}
-              >
-                <span>
-                  {selectedMode === "daily" ? "Play Daily Challenge" : "Start Adventure"}
-                </span>
-                <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
-              </button>
+              <div className="space-y-2.5">
+                {selectedMode === "daily" && (
+                  <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200 flex items-center gap-2">
+                    <SparklesIcon size={14} className="flex-shrink-0" />
+                    <span>
+                      {dailyStatus.attemptsUsed > 0
+                        ? `Last try timed out — ${dailyStatus.replaysRemaining} ${
+                            dailyStatus.replaysRemaining === 1 ? "replay" : "replays"
+                          } left today!`
+                        : "Win today's Hard puzzle for 2× XP, streak + Shiny unlock (3 replays max)."}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={isLoading || isSubmitting}
+                  className={`w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white transition-all flex items-center justify-center gap-2.5 ${isLoading || isSubmitting
+                      ? "bg-slate-700 cursor-not-allowed border-b-4 border-slate-900 text-slate-300"
+                      : "bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 border-b-4 border-[#8f4710] shadow-lg shadow-black/30 hover:shadow-[0_10px_24px_-6px_rgba(212,116,42,0.55)]"
+                    }`}
+                >
+                  <span>
+                    {selectedMode === "daily"
+                      ? dailyStatus.attemptsUsed > 0
+                        ? `Retry Daily (${dailyStatus.replaysRemaining} left)`
+                        : "Play Daily Challenge"
+                      : "Start Adventure"}
+                  </span>
+                  <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
+                </button>
+              </div>
             )}
           </div>
 

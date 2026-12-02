@@ -5,9 +5,10 @@ import { GameCard } from "../components/Game/GameCard";
 import { GameResultModal } from "../components/Game/GameResultModal";
 import { GameStats } from "../components/Game/GameStats";
 import Background from "../components/UI/Background";
-import { AlertIcon } from "../components/UI/Icons";
+import { AlertIcon, ShuffleIcon, TimerIcon } from "../components/UI/Icons";
 import { useGameStore } from "../stores/gameStore";
 import { useTrainerStore } from "../stores/trainerStore";
+import { soundManager } from "../utils/soundUtils";
 
 export const GamePage = memo(() => {
   const navigate = useNavigate();
@@ -15,6 +16,8 @@ export const GamePage = memo(() => {
   const hasHydrated = useTrainerStore((state) => state.hasHydrated);
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
+  const seenHints = useTrainerStore((state) => state.seenHints);
+  const markHintSeen = useTrainerStore((state) => state.markHintSeen);
   const playerName = activePlayerKey ? profiles[activePlayerKey]?.displayName || "" : "";
 
   const startGame = useGameStore((state) => state.startGame);
@@ -27,6 +30,7 @@ export const GamePage = memo(() => {
   const gameStatus = useGameStore((state) => state.gameStatus);
   const flipTimerRemaining = useGameStore((state) => state.flipTimerRemaining);
   const flipTimerTotal = useGameStore((state) => state.flipTimerTotal);
+  const shuffleCountdown = useGameStore((state) => state.shuffleCountdown);
   const isShuffling = useGameStore((state) => state.isShuffling);
 
   // Route guard: wait for trainer store hydration before redirecting home
@@ -50,6 +54,23 @@ export const GamePage = memo(() => {
     }
   }, [hasHydrated, playerName, gameStatus, cards.length, isLoading, error, startGame]);
 
+  // Mark one-time shuffle hint seen after the shuffle completes
+  useEffect(() => {
+    if (isShuffling && !seenHints.shuffle) {
+      markHintSeen("shuffle");
+    }
+  }, [isShuffling, seenHints.shuffle, markHintSeen]);
+
+  // Switch to game music while actively playing, and duck cleanly on pause/results
+  useEffect(() => {
+    if (gameStatus === "playing") {
+      soundManager.setMusicDucked(false);
+      soundManager.playGameMusic();
+    } else if (gameStatus === "paused" || gameStatus === "won" || gameStatus === "lost") {
+      soundManager.setMusicDucked(true);
+    }
+  }, [gameStatus]);
+
   if (!hasHydrated || !playerName.trim()) {
     return null;
   }
@@ -68,7 +89,7 @@ export const GamePage = memo(() => {
               <button
                 type="button"
                 onClick={() => void startGame()}
-                className="px-5 py-2.5 rounded-lg bg-[#D4742a] hover:bg-[#df8036] border-b-2 border-[#8f4710] font-semibold text-sm"
+                className="px-5 py-2.5 rounded-lg bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 border-b-2 border-[#8f4710] font-semibold text-sm transition-all"
               >
                 Try Again
               </button>
@@ -76,9 +97,10 @@ export const GamePage = memo(() => {
                 type="button"
                 onClick={() => {
                   resetGame();
-                  navigate("/");
+                  soundManager.playMenuMusic();
+                  navigate("/", { replace: true, state: { returnedToSetup: true } });
                 }}
-                className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 font-semibold text-sm"
+                className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/15 hover:border-white/30 active:scale-95 border border-white/15 font-semibold text-sm transition-all"
               >
                 Main Menu
               </button>
@@ -101,6 +123,17 @@ export const GamePage = memo(() => {
     );
   }
 
+  const showFlipRingHint =
+    gameStatus === "playing" &&
+    flippedCards.length === 1 &&
+    flipTimerTotal > 0 &&
+    !seenHints.flipRing;
+
+  const showShuffleHint =
+    gameStatus === "playing" &&
+    shuffleCountdown !== null &&
+    !seenHints.shuffle;
+
   // MAIN GAME UI
   return (
     <Background>
@@ -108,6 +141,28 @@ export const GamePage = memo(() => {
         <div className="w-full h-full max-w-7xl flex flex-col items-center justify-center gap-2 sm:gap-3">
           {/* Game Stats */}
           <GameStats />
+
+          {/* One-time Contextual Hints */}
+          {showFlipRingHint && (
+            <div className="px-3.5 py-1.5 rounded-lg bg-[#120e1e]/90 border border-amber-400/40 text-amber-200 text-xs font-medium flex items-center gap-2.5 shadow-lg">
+              <TimerIcon size={14} className="text-amber-300 flex-shrink-0" />
+              <span>Pick your 2nd card before the countdown ring runs out!</span>
+              <button
+                type="button"
+                onClick={() => markHintSeen("flipRing")}
+                className="text-white/80 hover:text-white underline font-semibold ml-1"
+              >
+                Got it
+              </button>
+            </div>
+          )}
+
+          {showShuffleHint && (
+            <div className="px-3.5 py-1.5 rounded-lg bg-[#120e1e]/90 border border-purple-400/40 text-purple-100 text-xs font-medium flex items-center gap-2 shadow-lg">
+              <ShuffleIcon size={14} className="text-amber-300 flex-shrink-0" />
+              <span>Matched pairs stay locked — only hidden cards shuffle!</span>
+            </div>
+          )}
 
           {/* Game Board */}
           <GameBoard>
@@ -118,7 +173,12 @@ export const GamePage = memo(() => {
                 <div key={card.id} className="w-full h-full min-h-0">
                   <GameCard
                     card={card}
-                    onClick={flipCard}
+                    onClick={(id) => {
+                      if (flippedCards.length === 1 && flipTimerTotal > 0 && !seenHints.flipRing) {
+                        markHintSeen("flipRing");
+                      }
+                      flipCard(id);
+                    }}
                     isDisabled={
                       flippedCards.length >= 2 ||
                       gameStatus !== "playing" ||

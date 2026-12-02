@@ -11,8 +11,88 @@
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      #mm-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.9rem;
+        background: linear-gradient(45deg, #231836 0%, #382452 50%, #2c1c42 100%);
+        color: #fff;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        padding: 1.5rem;
+        opacity: 1;
+        transition: opacity 0.22s ease;
+      }
+      #mm-boot-splash img {
+        width: 84px;
+        height: 84px;
+        object-fit: contain;
+        filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+      }
+      #mm-boot-title {
+        font-family: 'Chakra Petch', system-ui, sans-serif;
+        font-size: 1.85rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        background: linear-gradient(90deg, #e5893f, #d4742a, #c084fc);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      #mm-boot-track {
+        width: 220px;
+        height: 6px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      #mm-boot-fill {
+        width: 45%;
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #d4742a, #e5893f);
+        animation: mmBootSlide 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes mmBootSlide {
+        from { transform: translateX(-20%); }
+        to { transform: translateX(130%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #mm-boot-splash {
+          transition: none;
+        }
+        #mm-boot-fill {
+          animation: none;
+          width: 100%;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="mm-boot-splash" aria-label="Loading Memory Monsters">
+      <img src="/images/49.svg" alt="" />
+      <div id="mm-boot-title">Memory Monsters</div>
+      <div style="font-size: 0.85rem; color: #cbd5e1; margin-top: -0.35rem;">
+        Powering up...
+      </div>
+      <div id="mm-boot-track"><div id="mm-boot-fill"></div></div>
+    </div>
+    <script>
+      (function () {
+        try {
+          var isHome = window.location.pathname === "/";
+          if (!isHome) {
+            var el = document.getElementById("mm-boot-splash");
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
