@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../constants/gameConstants";
+import { useTrainerStore } from "../stores/trainerStore";
 import { type Difficulty, type PokemonGeneration } from "../types/gameType";
 import { formatSecondsToClock } from "../utils/gameUtils";
 import Background from "../components/UI/Background";
@@ -25,6 +26,12 @@ const GENERATIONS: PokemonGeneration[] = ["gen1", "gen2", "gen3", "all"];
 
 export const InstructionsPage = memo(() => {
   const navigate = useNavigate();
+  const resetOnboarding = useTrainerStore((state) => state.resetOnboarding);
+
+  const handleReplayIntro = () => {
+    resetOnboarding();
+    navigate("/");
+  };
 
   return (
     <Background>
@@ -47,6 +54,13 @@ export const InstructionsPage = memo(() => {
             </div>
 
             <nav className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={handleReplayIntro}
+                className="text-slate-300 hover:text-white text-xs sm:text-sm font-medium transition-colors hover:underline underline-offset-4"
+              >
+                Replay Intro
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/scores")}
@@ -225,8 +239,8 @@ export const InstructionsPage = memo(() => {
                     Player-Scoped Scoreboard
                   </h3>
                   <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                    Every trainer name tracks its own wins, losses, best time, and fewest
-                    moves on the Scores page, with audio toggleable anytime in the header.
+                    Win a round to catch 1–3 Pokémon based on your star rating (1–3★), and
+                    win Daily Challenges for 2× XP, streaks, and guaranteed Shiny unlocks.
                   </p>
                 </div>
               </div>

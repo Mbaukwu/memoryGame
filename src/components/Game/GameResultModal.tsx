@@ -46,6 +46,8 @@ export const GameResultModal = memo(() => {
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
   const pokemonCatalog = useTrainerStore((state) => state.pokemonCatalog);
+  const seenHints = useTrainerStore((state) => state.seenHints);
+  const markHintSeen = useTrainerStore((state) => state.markHintSeen);
   const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
   const playerName = activeProfile?.displayName || "";
 
@@ -58,19 +60,28 @@ export const GameResultModal = memo(() => {
   const result: "won" | "lost" = isWin ? "won" : "lost";
 
   const handleRestart = useCallback(async () => {
+    if (isWin && gameMode === "classic" && !seenHints.dailyTeaser) {
+      markHintSeen("dailyTeaser");
+    }
     resetGame();
     await startGame();
-  }, [resetGame, startGame]);
+  }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, startGame]);
 
   const handleMainMenu = useCallback(() => {
+    if (isWin && gameMode === "classic" && !seenHints.dailyTeaser) {
+      markHintSeen("dailyTeaser");
+    }
     resetGame();
     navigate("/");
-  }, [resetGame, navigate]);
+  }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, navigate]);
 
   const handleViewScores = useCallback(() => {
+    if (isWin && gameMode === "classic" && !seenHints.dailyTeaser) {
+      markHintSeen("dailyTeaser");
+    }
     resetGame();
     navigate("/scores");
-  }, [resetGame, navigate]);
+  }, [isWin, gameMode, seenHints.dailyTeaser, markHintSeen, resetGame, navigate]);
 
   const dailyAttempts = activeProfile?.dailyAttempts;
   const streakCount = activeProfile?.dailyStreak?.current;
@@ -202,10 +213,37 @@ export const GameResultModal = memo(() => {
 
               <span className="text-slate-300 font-medium">
                 {lastRewards.newlyCaughtIds.length > 0
-                  ? `+${lastRewards.newlyCaughtIds.length} New Pokédex`
-                  : "All Caught Previously"}
+                  ? `+${lastRewards.newlyCaughtIds.length} Caught (${lastRewards.stars}★)`
+                  : "All Board Pokémon Caught"}
               </span>
             </div>
+
+            {lastRewards.newlyCaughtIds.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {lastRewards.newlyCaughtIds.map((id) => {
+                  const mon = pokemonCatalog[id];
+                  if (!mon) return null;
+                  return (
+                    <div
+                      key={id}
+                      className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 border border-white/10 text-xs text-slate-200 capitalize"
+                    >
+                      <img src={mon.sprite} alt={mon.name} className="w-5 h-5 object-contain" />
+                      <span>{mon.name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {gameMode === "classic" && !seenHints.dailyTeaser && (
+              <div className="pt-2 border-t border-white/10 text-xs text-amber-200 flex items-center gap-2">
+                <SparklesIcon size={14} className="text-amber-300 flex-shrink-0" />
+                <span>
+                  Daily Challenge unlocked on Home — 40 cards for 2× XP &amp; a guaranteed Shiny!
+                </span>
+              </div>
+            )}
 
             {gameMode === "daily" && (
               <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">

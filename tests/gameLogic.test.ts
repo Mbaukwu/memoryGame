@@ -9,6 +9,7 @@ import {
   createSeededRng,
   normalizePlayerKey,
   parseDateKeyToUtcDays,
+  pickCaughtPokemonRewards,
   pickDailyShinyUnlock,
   shuffleCards,
   shuffleUnmatchedOnly,
@@ -156,6 +157,41 @@ test("pickDailyShinyUnlock prioritizes unowned shiny pokemon", () => {
     rng: () => 0,
   });
   assert.equal(picked, 150);
+});
+
+test("pickCaughtPokemonRewards caps catches at 1-3 based on star count and prioritizes uncaught", () => {
+  const cards = [
+    makeCard("1-a", 1),
+    makeCard("4-a", 4),
+    makeCard("7-a", 7),
+    makeCard("25-a", 25),
+    makeCard("133-a", 133),
+  ];
+
+  const oneStar = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4],
+    count: 1,
+    rng: () => 0.1,
+  });
+  assert.equal(oneStar.length, 1);
+  assert.ok([7, 25, 133].includes(oneStar[0]));
+
+  const threeStar = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4],
+    count: 3,
+    rng: () => 0.2,
+  });
+  assert.equal(threeStar.length, 3);
+  assert.deepEqual(threeStar.slice().sort((a, b) => a - b), [7, 25, 133]);
+
+  const allAlreadyOwned = pickCaughtPokemonRewards({
+    cards,
+    existingCaughtIds: [1, 4, 7, 25, 133],
+    count: 3,
+  });
+  assert.equal(allAlreadyOwned.length, 0);
 });
 
 test("migrateLegacyStorage imports player profiles, scores, preferences, and daily attempt", () => {

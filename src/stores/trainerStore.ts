@@ -17,6 +17,7 @@ import {
   computeNextDailyStreak,
   createSeededRng,
   normalizePlayerKey,
+  pickCaughtPokemonRewards,
   pickDailyShinyUnlock,
 } from "../utils/gameLogic";
 import { soundManager } from "../utils/soundUtils";
@@ -29,8 +30,16 @@ import {
 
 export const TRAINER_STORE_KEY = "memoryMonsters_trainerStore";
 
+interface ISeenHints {
+  flipRing: boolean;
+  shuffle: boolean;
+  dailyTeaser: boolean;
+}
+
 interface ITrainerStoreState {
   hasHydrated: boolean;
+  hasSeenOnboarding: boolean;
+  seenHints: ISeenHints;
   activePlayerKey: string;
   soundEnabled: boolean;
   selectedGeneration: PokemonGeneration;
@@ -38,6 +47,9 @@ interface ITrainerStoreState {
   pokemonCatalog: Record<number, IPokemon>;
 
   setHasHydrated: (hydrated: boolean) => void;
+  completeOnboarding: () => void;
+  resetOnboarding: () => void;
+  markHintSeen: (hint: keyof ISeenHints) => void;
   setActiveProfile: (playerName: string) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSelectedGeneration: (generation: PokemonGeneration) => void;
@@ -78,10 +90,20 @@ const initialMigrated = (() => {
 
 soundManager.setEnabled(initialMigrated.soundEnabled);
 
+const hasExistingMigratedData =
+  Boolean(initialMigrated.activePlayerKey) ||
+  Object.keys(initialMigrated.profiles).length > 0;
+
 export const useTrainerStore = create<ITrainerStoreState>()(
   persist(
     (set, get) => ({
       hasHydrated: typeof window === "undefined",
+      hasSeenOnboarding: hasExistingMigratedData,
+      seenHints: {
+        flipRing: false,
+        shuffle: false,
+        dailyTeaser: false,
+      },
       activePlayerKey: initialMigrated.activePlayerKey,
       soundEnabled: initialMigrated.soundEnabled,
       selectedGeneration: initialMigrated.selectedGeneration,
@@ -89,6 +111,15 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       pokemonCatalog: {},
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
+      completeOnboarding: () => set({ hasSeenOnboarding: true }),
+      resetOnboarding: () => set({ hasSeenOnboarding: false }),
+      markHintSeen: (hint) =>
+        set((state) => ({
+          seenHints: {
+            ...state.seenHints,
+            [hint]: true,
+          },
+        })),
 
       setActiveProfile: (playerName) => {
         const trimmed = playerName.trim();
@@ -178,12 +209,17 @@ export const useTrainerStore = create<ITrainerStoreState>()(
           scoreXp = xpEarned;
           nextXp += xpEarned;
 
-          const newlyCaughtIds: number[] = [];
+          const newlyCaughtIds = pickCaughtPokemonRewards({
+            cards,
+            existingCaughtIds: currentProfile.pokedex.caughtIds,
+            count: stars,
+          });
+          for (const id of newlyCaughtIds) {
+            caughtSet.add(id);
+          }
           for (const card of cards) {
-            nextCatalog[card.pokemonId] = card.pokemon;
-            if (!caughtSet.has(card.pokemonId)) {
-              caughtSet.add(card.pokemonId);
-              newlyCaughtIds.push(card.pokemonId);
+            if (caughtSet.has(card.pokemonId)) {
+              nextCatalog[card.pokemonId] = card.pokemon;
             }
           }
 
@@ -197,6 +233,11 @@ export const useTrainerStore = create<ITrainerStoreState>()(
             });
             if (shinyUnlockedId !== null) {
               shinySet.add(shinyUnlockedId);
+              caughtSet.add(shinyUnlockedId);
+              const shinyCard = cards.find((c) => c.pokemonId === shinyUnlockedId);
+              if (shinyCard) {
+                nextCatalog[shinyUnlockedId] = shinyCard.pokemon;
+              }
             }
           }
 
@@ -387,6 +428,8 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       name: TRAINER_STORE_KEY,
       version: 1,
       partialize: (state) => ({
+        hasSeenOnboarding: state.hasSeenOnboarding,
+        seenHints: state.seenHints,
         activePlayerKey: state.activePlayerKey,
         soundEnabled: state.soundEnabled,
         selectedGeneration: state.selectedGeneration,

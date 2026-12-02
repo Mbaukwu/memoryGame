@@ -197,3 +197,23 @@ export function pickDailyShinyUnlock(params: {
   const idx = Math.floor(rng() * pool.length);
   return pool[idx] ?? pool[0] ?? null;
 }
+
+// Stricter catch rule: earn 1-3 caught Pokémon per win (equal to stars earned), prioritizing uncaught IDs
+export function pickCaughtPokemonRewards(params: {
+  cards: ICard[];
+  existingCaughtIds: number[];
+  count: number;
+  rng?: () => number;
+}): number[] {
+  const { cards, existingCaughtIds, count, rng = Math.random } = params;
+  if (cards.length === 0 || count <= 0) return [];
+
+  const uniqueIds = Array.from(new Set(cards.map((c) => c.pokemonId)));
+  const existingSet = new Set(existingCaughtIds);
+  const uncaught = uniqueIds.filter((id) => !existingSet.has(id));
+
+  if (uncaught.length === 0) return [];
+
+  const shuffledUncaught = shuffleCards(uncaught, rng);
+  return shuffledUncaught.slice(0, Math.min(count, shuffledUncaught.length));
+}

@@ -49,3 +49,10 @@
     opacity: 0;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .cubes li {
+    animation: none;
+    display: none;
+  }
+}

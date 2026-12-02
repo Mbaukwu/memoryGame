@@ -103,3 +103,11 @@
 .animate-confetti {
   animation: confettiFall 2.2s ease-out forwards;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-match-sparkle,
+  .animate-confetti {
+    animation: none !important;
+  }
+}
