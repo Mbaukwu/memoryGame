@@ -10,7 +10,14 @@ import {
   formatSecondsToClock,
   getTodayDateKey,
 } from "../../utils/gameUtils";
-import { CheckIcon, ShareIcon, TrophyIcon } from "../UI/Icons";
+import {
+  CheckIcon,
+  FlameIcon,
+  ShareIcon,
+  SparklesIcon,
+  StarIcon,
+  TrophyIcon,
+} from "../UI/Icons";
 
 const CONFETTI_PIECES = [
   { left: "8%", delay: "0s", color: "bg-amber-400" },
@@ -34,9 +41,11 @@ export const GameResultModal = memo(() => {
   const difficulty = useGameStore((state) => state.difficulty);
   const generation = useGameStore((state) => state.generation);
   const gameMode = useGameStore((state) => state.gameMode);
+  const lastRewards = useGameStore((state) => state.lastRewards);
 
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
+  const pokemonCatalog = useTrainerStore((state) => state.pokemonCatalog);
   const activeProfile = activePlayerKey ? profiles[activePlayerKey] : undefined;
   const playerName = activeProfile?.displayName || "";
 
@@ -89,9 +98,14 @@ export const GameResultModal = memo(() => {
     return null;
   }
 
+  const shinyPokemon =
+    lastRewards?.shinyUnlockedId !== null && lastRewards?.shinyUnlockedId !== undefined
+      ? pokemonCatalog[lastRewards.shinyUnlockedId]
+      : undefined;
+
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="relative overflow-hidden bg-[#181326]/88 backdrop-blur-md border-2 border-purple-400/35 rounded-xl p-6 sm:p-8 max-w-[480px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.65)]">
+      <div className="relative overflow-hidden bg-[#181326]/92 backdrop-blur-md border-2 border-purple-400/35 rounded-xl p-6 sm:p-7 max-w-[500px] w-full shadow-[0_12px_40px_rgba(0,0,0,0.65)] max-h-[92dvh] overflow-y-auto">
         {/* Victory Confetti */}
         {isWin && (
           <div className="pointer-events-none absolute inset-x-0 top-0 h-40 overflow-hidden">
@@ -106,16 +120,36 @@ export const GameResultModal = memo(() => {
         )}
 
         {/* Outcome Header */}
-        <div className="text-center mb-6 relative z-10">
-          <div className="mb-3 flex items-center justify-center">
+        <div className="text-center mb-4 relative z-10">
+          <div className="mb-2 flex items-center justify-center">
             {isWin ? (
-              <img src={winIcon} alt="Win" className="h-28 w-40 object-contain" />
+              <img src={winIcon} alt="Win" className="h-24 w-36 object-contain" />
             ) : (
-              <img src={lostIcon} alt="Lost" className="h-28 w-40 object-contain" />
+              <img src={lostIcon} alt="Lost" className="h-24 w-36 object-contain" />
             )}
           </div>
+
+          {/* 1-3 Star Rating on Win */}
+          {isWin && lastRewards && (
+            <div className="flex items-center justify-center gap-1.5 mb-2">
+              {[1, 2, 3].map((starNum) => {
+                const earned = starNum <= lastRewards.stars;
+                return (
+                  <StarIcon
+                    key={starNum}
+                    size={24}
+                    filled={earned}
+                    className={
+                      earned ? "text-amber-400 drop-shadow" : "text-slate-600"
+                    }
+                  />
+                );
+              })}
+            </div>
+          )}
+
           <h2
-            className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${
+            className={`font-display text-3xl font-bold tracking-tight ${
               isWin ? "text-emerald-400" : "text-rose-400"
             }`}
           >
@@ -130,7 +164,7 @@ export const GameResultModal = memo(() => {
         </div>
 
         {/* Single-Game Result Breakdown */}
-        <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 mb-6 grid grid-cols-3 gap-3 text-center">
+        <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5 mb-4 grid grid-cols-3 gap-3 text-center">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-slate-400">Moves</p>
             <p className="font-display text-xl font-bold text-white tabular-nums mt-0.5">
@@ -150,6 +184,68 @@ export const GameResultModal = memo(() => {
             </p>
           </div>
         </div>
+
+        {/* Phase B Rewards Panel (XP, Streak, Pokédex & Daily Shiny) */}
+        {isWin && lastRewards && (
+          <div className="bg-[#100c18] border border-amber-400/25 rounded-lg p-3.5 mb-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-display font-bold tabular-nums">
+                  +{lastRewards.xpEarned} XP
+                </span>
+                {gameMode === "daily" && (
+                  <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-300 font-semibold">
+                    2× Daily Bonus
+                  </span>
+                )}
+              </div>
+
+              <span className="text-slate-300 font-medium">
+                {lastRewards.newlyCaughtIds.length > 0
+                  ? `+${lastRewards.newlyCaughtIds.length} New Pokédex`
+                  : "All Caught Previously"}
+              </span>
+            </div>
+
+            {gameMode === "daily" && (
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-white/10">
+                <span className="flex items-center gap-1.5 text-amber-300 font-semibold">
+                  <FlameIcon size={15} />
+                  <span>{lastRewards.streakCurrent}-Day Win Streak</span>
+                </span>
+                <span className="text-slate-400 tabular-nums">
+                  Best: {lastRewards.streakBest}d
+                </span>
+              </div>
+            )}
+
+            {shinyPokemon && (
+              <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+                <div className="w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-400/35 p-1 flex items-center justify-center flex-shrink-0">
+                  <img
+                    src={shinyPokemon.shinySprite || shinyPokemon.sprite}
+                    alt={`${shinyPokemon.name} Shiny`}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== shinyPokemon.sprite) {
+                        e.currentTarget.src = shinyPokemon.sprite;
+                      }
+                    }}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-amber-300 text-xs font-bold uppercase tracking-wide">
+                    <SparklesIcon size={14} />
+                    <span>Daily Shiny Unlocked</span>
+                  </div>
+                  <p className="text-white text-sm font-semibold capitalize truncate">
+                    #{String(shinyPokemon.id).padStart(3, "0")} {shinyPokemon.name}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Primary Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 mb-3">
@@ -187,7 +283,7 @@ export const GameResultModal = memo(() => {
           className="w-full py-2 px-4 rounded-lg text-xs font-semibold text-amber-300/90 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-400/20 transition-colors flex items-center justify-center gap-2"
         >
           <TrophyIcon size={15} />
-          <span>View {playerName}&apos;s Scoreboard</span>
+          <span>View {playerName}&apos;s Scoreboard &amp; Pokédex</span>
         </button>
       </div>
     </div>

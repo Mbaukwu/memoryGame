@@ -16,6 +16,7 @@ import {
 import {
   LEGACY_STORAGE_KEYS,
   migrateLegacyStorage,
+  parseTrainerBackup,
 } from "../src/utils/storageMigration.ts";
 
 function makeCard(id: string, pokemonId: number, overrides: Partial<ICard> = {}): ICard {
@@ -212,4 +213,38 @@ test("migrateLegacyStorage imports player profiles, scores, preferences, and dai
   assert.equal(migrated.profiles.suki.dailyAttempts["2026-12-01"]?.moves, 26);
   assert.equal(migrated.profiles.precious.totalLosses, 1);
   assert.equal(migrated.profiles.precious.scores.length, 1);
+});
+
+test("parseTrainerBackup validates backup files and rejects invalid JSON", () => {
+  const validPayload = JSON.stringify({
+    app: "memory-monsters",
+    version: 1,
+    exportedAt: "2026-12-01T12:00:00.000Z",
+    profiles: {
+      ash: {
+        playerKey: "ash",
+        displayName: "Ash",
+        scores: [],
+        totalWins: 3,
+        totalLosses: 1,
+        xp: 500,
+        dailyStreak: { current: 2, best: 2, lastWinDate: "2026-12-01" },
+        dailyAttempts: {},
+        pokedex: { caughtIds: [25], shinyIds: [25] },
+      },
+    },
+  });
+
+  const parsed = parseTrainerBackup(validPayload);
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.equal(parsed.payload.profiles.ash.xp, 500);
+    assert.deepEqual(parsed.payload.profiles.ash.pokedex.shinyIds, [25]);
+  }
+
+  const invalid = parseTrainerBackup("{bad json");
+  assert.equal(invalid.ok, false);
+
+  const wrongApp = parseTrainerBackup(JSON.stringify({ app: "other", version: 1 }));
+  assert.equal(wrongApp.ok, false);
 });

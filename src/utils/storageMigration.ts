@@ -1,10 +1,85 @@
 import type {
   IDailyChallengeRecord,
+  IPokemon,
   ISavedScore,
   ITrainerProfile,
   PokemonGeneration,
 } from "../types/gameType.ts";
 import { normalizePlayerKey } from "./gameLogic.ts";
+
+export interface TrainerBackupPayload {
+  app: "memory-monsters";
+  version: 1;
+  exportedAt: string;
+  profiles: Record<string, ITrainerProfile>;
+  pokemonCatalog?: Record<number, IPokemon>;
+}
+
+export function parseTrainerBackup(rawJson: string): {
+  ok: true;
+  payload: TrainerBackupPayload;
+} | {
+  ok: false;
+  error: string;
+} {
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<TrainerBackupPayload>;
+    if (
+      !parsed ||
+      parsed.app !== "memory-monsters" ||
+      parsed.version !== 1 ||
+      !parsed.profiles ||
+      typeof parsed.profiles !== "object"
+    ) {
+      return { ok: false, error: "Invalid Memory Monsters backup file." };
+    }
+
+    const sanitizedProfiles: Record<string, ITrainerProfile> = {};
+    for (const [key, profile] of Object.entries(parsed.profiles)) {
+      if (!profile || typeof profile !== "object" || !profile.displayName) continue;
+      const normalizedKey = normalizePlayerKey(profile.playerKey || profile.displayName || key);
+      if (!normalizedKey) continue;
+
+      const base = createEmptyProfile(profile.displayName);
+      sanitizedProfiles[normalizedKey] = {
+        ...base,
+        ...profile,
+        playerKey: normalizedKey,
+        scores: Array.isArray(profile.scores) ? profile.scores.slice(-100) : [],
+        dailyStreak: profile.dailyStreak ?? base.dailyStreak,
+        dailyAttempts: profile.dailyAttempts ?? {},
+        pokedex: {
+          caughtIds: Array.isArray(profile.pokedex?.caughtIds)
+            ? profile.pokedex.caughtIds
+            : [],
+          shinyIds: Array.isArray(profile.pokedex?.shinyIds)
+            ? profile.pokedex.shinyIds
+            : [],
+        },
+      };
+    }
+
+    if (Object.keys(sanitizedProfiles).length === 0) {
+      return { ok: false, error: "No valid trainer profiles found in backup." };
+    }
+
+    return {
+      ok: true,
+      payload: {
+        app: "memory-monsters",
+        version: 1,
+        exportedAt: parsed.exportedAt || new Date().toISOString(),
+        profiles: sanitizedProfiles,
+        pokemonCatalog:
+          parsed.pokemonCatalog && typeof parsed.pokemonCatalog === "object"
+            ? parsed.pokemonCatalog
+            : {},
+      },
+    };
+  } catch {
+    return { ok: false, error: "Could not read backup JSON file." };
+  }
+}
 
 export interface StorageLike {
   getItem: (key: string) => string | null;

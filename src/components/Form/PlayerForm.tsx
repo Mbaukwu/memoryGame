@@ -16,8 +16,10 @@ import {
   BookIcon,
   CalendarIcon,
   CheckIcon,
+  FlameIcon,
   PokeballIcon,
   ShareIcon,
+  SparklesIcon,
   TrainerIcon,
   TrophyIcon,
 } from "../UI/Icons";
@@ -219,6 +221,17 @@ export const PlayerForm = memo(() => {
                   <span>Daily Challenge</span>
                 </button>
               </div>
+              {watchedProfile && (watchedProfile.dailyStreak.current > 0 || watchedProfile.xp > 0) && (
+                <div className="flex items-center justify-between text-[11px] text-slate-300 px-1 pt-0.5 tabular-nums">
+                  <span className="flex items-center gap-1 text-amber-300 font-semibold">
+                    <FlameIcon size={13} />
+                    <span>{watchedProfile.dailyStreak.current}d streak</span>
+                  </span>
+                  <span>
+                    {watchedProfile.xp} XP · {watchedProfile.pokedex.caughtIds.length} caught
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Trainer Name Input */}
@@ -270,19 +283,27 @@ export const PlayerForm = memo(() => {
                 </button>
               </div>
             ) : (
-              <button
-                type="submit"
-                disabled={isLoading || isSubmitting}
-                className={`w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white transition-all flex items-center justify-center gap-2.5 ${isLoading || isSubmitting
-                    ? "bg-slate-700 cursor-not-allowed border-b-4 border-slate-900 text-slate-300"
-                    : "bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30"
-                  }`}
-              >
-                <span>
-                  {selectedMode === "daily" ? "Play Daily Challenge" : "Start Adventure"}
-                </span>
-                <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
-              </button>
+              <div className="space-y-2.5">
+                {selectedMode === "daily" && (
+                  <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200 flex items-center gap-2">
+                    <SparklesIcon size={14} className="flex-shrink-0" />
+                    <span>Win today&apos;s Hard puzzle for 2× XP, streak + Shiny unlock!</span>
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={isLoading || isSubmitting}
+                  className={`w-full py-3 px-5 rounded-lg font-display font-bold text-base text-white transition-all flex items-center justify-center gap-2.5 ${isLoading || isSubmitting
+                      ? "bg-slate-700 cursor-not-allowed border-b-4 border-slate-900 text-slate-300"
+                      : "bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30"
+                    }`}
+                >
+                  <span>
+                    {selectedMode === "daily" ? "Play Daily Challenge" : "Start Adventure"}
+                  </span>
+                  <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
+                </button>
+              </div>
             )}
           </div>
 

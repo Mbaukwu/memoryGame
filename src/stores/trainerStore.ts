@@ -7,6 +7,7 @@ import {
   type ICard,
   type IDailyChallengeRecord,
   type IMatchRewardSummary,
+  type IPokemon,
   type ISavedScore,
   type ITrainerProfile,
   type PokemonGeneration,
@@ -22,6 +23,8 @@ import { soundManager } from "../utils/soundUtils";
 import {
   createEmptyProfile,
   migrateLegacyStorage,
+  parseTrainerBackup,
+  type TrainerBackupPayload,
 } from "../utils/storageMigration";
 
 export const TRAINER_STORE_KEY = "memoryMonsters_trainerStore";
@@ -32,6 +35,7 @@ interface ITrainerStoreState {
   soundEnabled: boolean;
   selectedGeneration: PokemonGeneration;
   profiles: Record<string, ITrainerProfile>;
+  pokemonCatalog: Record<number, IPokemon>;
 
   setHasHydrated: (hydrated: boolean) => void;
   setActiveProfile: (playerName: string) => void;
@@ -54,6 +58,8 @@ interface ITrainerStoreState {
   }) => IMatchRewardSummary | null;
   clearProfileScores: (playerKey: string) => void;
   clearAllScores: () => void;
+  exportBackup: (playerKey?: string) => string;
+  importBackup: (rawJson: string) => { ok: boolean; message: string };
 }
 
 const initialMigrated = (() => {
@@ -61,7 +67,6 @@ const initialMigrated = (() => {
     return migrateLegacyStorage(null);
   }
   try {
-    // Only import legacy keys if the unified persist key does not exist yet
     if (!window.localStorage.getItem(TRAINER_STORE_KEY)) {
       return migrateLegacyStorage(window.localStorage);
     }
@@ -81,6 +86,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
       soundEnabled: initialMigrated.soundEnabled,
       selectedGeneration: initialMigrated.selectedGeneration,
       profiles: initialMigrated.profiles,
+      pokemonCatalog: {},
 
       setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
 
@@ -155,6 +161,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
         let nextXp = currentProfile.xp;
         const caughtSet = new Set(currentProfile.pokedex.caughtIds);
         const shinySet = new Set(currentProfile.pokedex.shinyIds);
+        const nextCatalog = { ...state.pokemonCatalog };
         let scoreStars: 1 | 2 | 3 | undefined;
         let scoreXp: number | undefined;
 
@@ -172,11 +179,11 @@ export const useTrainerStore = create<ITrainerStoreState>()(
           nextXp += xpEarned;
 
           const newlyCaughtIds: number[] = [];
-          const matchedIds = Array.from(new Set(cards.map((c) => c.pokemonId)));
-          for (const id of matchedIds) {
-            if (!caughtSet.has(id)) {
-              caughtSet.add(id);
-              newlyCaughtIds.push(id);
+          for (const card of cards) {
+            nextCatalog[card.pokemonId] = card.pokemon;
+            if (!caughtSet.has(card.pokemonId)) {
+              caughtSet.add(card.pokemonId);
+              newlyCaughtIds.push(card.pokemonId);
             }
           }
 
@@ -201,10 +208,6 @@ export const useTrainerStore = create<ITrainerStoreState>()(
             newlyCaughtIds,
             shinyUnlockedId,
           };
-        } else if (gameMode === "daily") {
-          // Reset active streak if Daily Challenge was attempted and lost?
-          // Wait: only update streak on wins; keep lastWinDate untouched so missed win won't falsely increment
-          nextStreak = currentProfile.dailyStreak;
         }
 
         const newScore: ISavedScore = {
@@ -254,6 +257,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
             ...state.profiles,
             [key]: updatedProfile,
           },
+          pokemonCatalog: nextCatalog,
         });
 
         return rewardsSummary;
@@ -290,6 +294,94 @@ export const useTrainerStore = create<ITrainerStoreState>()(
         }
         set({ profiles: clearedProfiles });
       },
+
+      exportBackup: (playerKey) => {
+        const state = get();
+        const profilesToExport: Record<string, ITrainerProfile> =
+          playerKey && playerKey !== "all" && state.profiles[playerKey]
+            ? { [playerKey]: state.profiles[playerKey] }
+            : state.profiles;
+
+        const payload: TrainerBackupPayload = {
+          app: "memory-monsters",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          profiles: profilesToExport,
+          pokemonCatalog: state.pokemonCatalog,
+        };
+        return JSON.stringify(payload, null, 2);
+      },
+
+      importBackup: (rawJson) => {
+        const result = parseTrainerBackup(rawJson);
+        if (!result.ok) {
+          return { ok: false, message: result.error };
+        }
+
+        const state = get();
+        const mergedProfiles: Record<string, ITrainerProfile> = { ...state.profiles };
+        let importedCount = 0;
+
+        for (const [key, incoming] of Object.entries(result.payload.profiles)) {
+          importedCount += 1;
+          const existing = mergedProfiles[key];
+          if (!existing) {
+            mergedProfiles[key] = incoming;
+          } else {
+            const seenScoreIds = new Set(existing.scores.map((s) => s.id));
+            const combinedScores = [
+              ...existing.scores,
+              ...incoming.scores.filter((s) => !seenScoreIds.has(s.id)),
+            ].slice(-100);
+
+            mergedProfiles[key] = {
+              ...existing,
+              displayName: incoming.displayName || existing.displayName,
+              scores: combinedScores,
+              totalWins: Math.max(existing.totalWins, incoming.totalWins),
+              totalLosses: Math.max(existing.totalLosses, incoming.totalLosses),
+              xp: Math.max(existing.xp, incoming.xp),
+              dailyStreak:
+                incoming.dailyStreak.best >= existing.dailyStreak.best
+                  ? incoming.dailyStreak
+                  : existing.dailyStreak,
+              dailyAttempts: {
+                ...existing.dailyAttempts,
+                ...incoming.dailyAttempts,
+              },
+              pokedex: {
+                caughtIds: Array.from(
+                  new Set([
+                    ...existing.pokedex.caughtIds,
+                    ...incoming.pokedex.caughtIds,
+                  ])
+                ),
+                shinyIds: Array.from(
+                  new Set([
+                    ...existing.pokedex.shinyIds,
+                    ...incoming.pokedex.shinyIds,
+                  ])
+                ),
+              },
+            };
+          }
+        }
+
+        const firstImportedKey = Object.keys(result.payload.profiles)[0] || "";
+        set({
+          activePlayerKey: state.activePlayerKey || firstImportedKey,
+          profiles: mergedProfiles,
+          pokemonCatalog: {
+            ...state.pokemonCatalog,
+            ...(result.payload.pokemonCatalog ?? {}),
+          },
+        });
+
+        return {
+          ok: true,
+          message: `Imported ${importedCount} trainer profile${importedCount === 1 ? "" : "s"}.`,
+        };
+      },
     }),
     {
       name: TRAINER_STORE_KEY,
@@ -299,6 +391,7 @@ export const useTrainerStore = create<ITrainerStoreState>()(
         soundEnabled: state.soundEnabled,
         selectedGeneration: state.selectedGeneration,
         profiles: state.profiles,
+        pokemonCatalog: state.pokemonCatalog,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

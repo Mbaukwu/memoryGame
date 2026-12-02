@@ -1,11 +1,17 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Background from "../components/UI/Background";
 import {
   ArrowLeftIcon,
   BookIcon,
+  DownloadIcon,
+  FlameIcon,
+  PokeballIcon,
+  SparklesIcon,
+  StarIcon,
   TrashIcon,
   TrophyIcon,
+  UploadIcon,
 } from "../components/UI/Icons";
 import { GENERATION_CONFIG } from "../constants/gameConstants";
 import { useTrainerStore } from "../stores/trainerStore";
@@ -17,18 +23,27 @@ import {
 import { formatSecondsToClock } from "../utils/gameUtils";
 
 type DifficultyFilter = "all" | "easy" | "medium" | "hard";
+type ScoreViewTab = "history" | "pokedex";
+type PokedexFilter = "all" | "shiny";
 
 export const ScoresPage = memo(() => {
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const activePlayerKey = useTrainerStore((state) => state.activePlayerKey);
   const profiles = useTrainerStore((state) => state.profiles);
+  const pokemonCatalog = useTrainerStore((state) => state.pokemonCatalog);
   const clearProfileScores = useTrainerStore((state) => state.clearProfileScores);
   const clearAllScores = useTrainerStore((state) => state.clearAllScores);
+  const exportBackup = useTrainerStore((state) => state.exportBackup);
+  const importBackup = useTrainerStore((state) => state.importBackup);
 
+  const [viewTab, setViewTab] = useState<ScoreViewTab>("history");
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>("all");
+  const [pokedexFilter, setPokedexFilter] = useState<PokedexFilter>("all");
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [selectedPlayerKey, setSelectedPlayerKey] = useState<string>(() => {
-    if (activePlayerKey && profiles[activePlayerKey]?.scores?.length) {
+    if (activePlayerKey && profiles[activePlayerKey]) {
       return activePlayerKey;
     }
     return "all";
@@ -36,7 +51,13 @@ export const ScoresPage = memo(() => {
 
   const playerSummaries = useMemo<IPlayerSummary[]>(() => {
     return Object.values(profiles)
-      .filter((p) => p.scores.length > 0 || p.totalWins > 0 || p.totalLosses > 0)
+      .filter(
+        (p) =>
+          p.scores.length > 0 ||
+          p.totalWins > 0 ||
+          p.totalLosses > 0 ||
+          p.pokedex.caughtIds.length > 0
+      )
       .map((profile) => {
         const winsList = profile.scores.filter((s) => s.result === "won");
         const wins = Math.max(profile.totalWins, winsList.length);
@@ -71,6 +92,9 @@ export const ScoresPage = memo(() => {
     return exists ? selectedPlayerKey : "all";
   }, [selectedPlayerKey, playerSummaries]);
 
+  const selectedProfile =
+    effectivePlayerKey !== "all" ? profiles[effectivePlayerKey] : undefined;
+
   const allScores = useMemo<ISavedScore[]>(() => {
     return Object.values(profiles).flatMap((p) => p.scores);
   }, [profiles]);
@@ -98,8 +122,56 @@ export const ScoresPage = memo(() => {
     const fewestMoves =
       winsList.length > 0 ? Math.min(...winsList.map((s) => s.moves)) : null;
 
-    return { total, wins, losses, winRate, bestTime, fewestMoves };
-  }, [filteredScores]);
+    const totalXp =
+      effectivePlayerKey === "all"
+        ? Object.values(profiles).reduce((sum, p) => sum + p.xp, 0)
+        : profiles[effectivePlayerKey]?.xp ?? 0;
+
+    const streakCurrent = selectedProfile?.dailyStreak?.current ?? 0;
+    const streakBest =
+      effectivePlayerKey === "all"
+        ? Math.max(0, ...Object.values(profiles).map((p) => p.dailyStreak.best))
+        : selectedProfile?.dailyStreak?.best ?? 0;
+
+    return {
+      total,
+      wins,
+      losses,
+      winRate,
+      bestTime,
+      fewestMoves,
+      totalXp,
+      streakCurrent,
+      streakBest,
+    };
+  }, [filteredScores, effectivePlayerKey, profiles, selectedProfile]);
+
+  const pokedexData = useMemo(() => {
+    const profileList =
+      effectivePlayerKey === "all"
+        ? Object.values(profiles)
+        : selectedProfile
+          ? [selectedProfile]
+          : [];
+
+    const caughtSet = new Set<number>();
+    const shinySet = new Set<number>();
+    for (const p of profileList) {
+      p.pokedex.caughtIds.forEach((id) => caughtSet.add(id));
+      p.pokedex.shinyIds.forEach((id) => shinySet.add(id));
+    }
+
+    const sortedIds = Array.from(caughtSet).sort((a, b) => a - b);
+    const visibleIds =
+      pokedexFilter === "shiny" ? sortedIds.filter((id) => shinySet.has(id)) : sortedIds;
+
+    return {
+      totalCaught: caughtSet.size,
+      totalShiny: shinySet.size,
+      shinySet,
+      visibleIds,
+    };
+  }, [effectivePlayerKey, profiles, selectedProfile, pokedexFilter]);
 
   const selectedSummary = playerSummaries.find((p) => p.playerKey === effectivePlayerKey);
 
@@ -109,6 +181,27 @@ export const ScoresPage = memo(() => {
     } else {
       clearProfileScores(effectivePlayerKey);
     }
+  };
+
+  const handleExport = () => {
+    const json = exportBackup(effectivePlayerKey);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `memory-monsters-${effectivePlayerKey}-save.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice("Save file exported.");
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = importBackup(text);
+    setBackupNotice(res.message);
+    e.target.value = "";
   };
 
   return (
@@ -126,7 +219,7 @@ export const ScoresPage = memo(() => {
                   Trainer Scoreboard
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-400">
-                  Per-player win/loss records and match history
+                  Per-player stats, Daily streaks, Pokédex &amp; match history
                 </p>
               </div>
             </div>
@@ -151,8 +244,8 @@ export const ScoresPage = memo(() => {
             </nav>
           </div>
 
-          {/* Player Profile Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          {/* Player Profile Tabs + Export/Import */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -181,156 +274,344 @@ export const ScoresPage = memo(() => {
               ))}
             </div>
 
-            {filteredScores.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleClear}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 flex items-center gap-1.5 transition-colors"
+                onClick={handleExport}
+                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 bg-[#100c18] hover:bg-white/10 border border-white/15 flex items-center gap-1.5 transition-colors"
               >
-                <TrashIcon size={14} />
-                <span>
-                  {effectivePlayerKey === "all"
-                    ? "Clear All Scores"
-                    : `Clear ${selectedSummary?.displayName || "Player"}`}
-                </span>
+                <DownloadIcon size={14} />
+                <span>Export Save</span>
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-200 bg-[#100c18] hover:bg-white/10 border border-white/15 flex items-center gap-1.5 transition-colors"
+              >
+                <UploadIcon size={14} />
+                <span>Import Save</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+              {filteredScores.length > 0 && viewTab === "history" && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="px-3 py-1.5 rounded-md text-xs font-semibold text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 flex items-center gap-1.5 transition-colors"
+                >
+                  <TrashIcon size={14} />
+                  <span>
+                    {effectivePlayerKey === "all"
+                      ? "Clear All"
+                      : `Clear ${selectedSummary?.displayName || "Player"}`}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Stats Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-            <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
-              <p className="text-[11px] uppercase tracking-wider text-slate-400">Wins</p>
-              <p className="font-display text-2xl font-bold text-emerald-400 tabular-nums mt-0.5">
-                {stats.wins}
-              </p>
+          {backupNotice && (
+            <div className="mb-4 px-3.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-400/30 text-xs text-emerald-200 flex items-center justify-between">
+              <span>{backupNotice}</span>
+              <button
+                type="button"
+                onClick={() => setBackupNotice(null)}
+                className="text-emerald-300 hover:text-white font-bold ml-3"
+              >
+                Dismiss
+              </button>
             </div>
+          )}
+
+          {/* Stats Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 mb-6">
             <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
-              <p className="text-[11px] uppercase tracking-wider text-slate-400">Losses</p>
-              <p className="font-display text-2xl font-bold text-rose-400 tabular-nums mt-0.5">
-                {stats.losses}
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">Wins / Losses</p>
+              <p className="font-display text-xl font-bold tabular-nums mt-0.5">
+                <span className="text-emerald-400">{stats.wins}</span>
+                <span className="text-slate-500 mx-1">/</span>
+                <span className="text-rose-400">{stats.losses}</span>
               </p>
             </div>
             <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
               <p className="text-[11px] uppercase tracking-wider text-slate-400">Win Rate</p>
-              <p className="font-display text-2xl font-bold text-white tabular-nums mt-0.5">
+              <p className="font-display text-xl font-bold text-white tabular-nums mt-0.5">
                 {stats.winRate}%
               </p>
             </div>
             <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">Total XP</p>
+              <p className="font-display text-xl font-bold text-emerald-300 tabular-nums mt-0.5">
+                {stats.totalXp}
+              </p>
+            </div>
+            <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
+              <p className="text-[11px] uppercase tracking-wider text-slate-400">Daily Streak</p>
+              <p className="font-display text-xl font-bold text-amber-300 tabular-nums mt-0.5 flex items-center gap-1">
+                <FlameIcon size={16} />
+                <span>
+                  {effectivePlayerKey === "all"
+                    ? `${stats.streakBest}d best`
+                    : `${stats.streakCurrent}d (${stats.streakBest}d)`}
+                </span>
+              </p>
+            </div>
+            <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
               <p className="text-[11px] uppercase tracking-wider text-slate-400">Best Time</p>
-              <p className="font-display text-2xl font-bold text-[#e5893f] tabular-nums mt-0.5">
+              <p className="font-display text-xl font-bold text-[#e5893f] tabular-nums mt-0.5">
                 {stats.bestTime !== null ? formatSecondsToClock(stats.bestTime) : "—"}
               </p>
             </div>
-            <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5 col-span-2 sm:col-span-1">
+            <div className="bg-[#100c18] border border-white/10 rounded-lg p-3.5">
               <p className="text-[11px] uppercase tracking-wider text-slate-400">Fewest Moves</p>
-              <p className="font-display text-2xl font-bold text-amber-300 tabular-nums mt-0.5">
+              <p className="font-display text-xl font-bold text-white tabular-nums mt-0.5">
                 {stats.fewestMoves !== null ? stats.fewestMoves : "—"}
               </p>
             </div>
           </div>
 
-          {/* Difficulty Filter Tabs */}
-          <div className="flex flex-wrap gap-2 mb-4">
-            {(["all", "easy", "medium", "hard"] as DifficultyFilter[]).map((tab) => (
+          {/* Primary View Tabs: Match History vs. Pokédex */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2 p-1 rounded-lg bg-[#100c18] border border-white/10">
               <button
-                key={tab}
                 type="button"
-                onClick={() => setDifficultyFilter(tab)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-colors ${
-                  difficultyFilter === tab
-                    ? "bg-white/15 border-white/40 text-white"
-                    : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                onClick={() => setViewTab("history")}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                  viewTab === "history"
+                    ? "bg-[#D4742a] text-white"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
-                {tab}
+                <TrophyIcon size={14} />
+                <span>Match History</span>
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => setViewTab("pokedex")}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                  viewTab === "pokedex"
+                    ? "bg-[#D4742a] text-white"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                <PokeballIcon size={14} />
+                <span>
+                  Pokédex ({pokedexData.totalCaught} · {pokedexData.totalShiny} Shiny)
+                </span>
+              </button>
+            </div>
 
-          {/* Match History Table */}
-          <div className="bg-[#100c18] border border-white/10 rounded-lg overflow-hidden">
-            {filteredScores.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <p className="text-slate-300 text-sm font-medium">No games recorded yet.</p>
-                <p className="text-slate-500 text-xs mt-1">
-                  Finish a round to track your wins, losses, and best times.
-                </p>
+            {viewTab === "history" ? (
+              <div className="flex flex-wrap gap-2">
+                {(["all", "easy", "medium", "hard"] as DifficultyFilter[]).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setDifficultyFilter(tab)}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold uppercase tracking-wide border transition-colors ${
+                      difficultyFilter === tab
+                        ? "bg-white/15 border-white/40 text-white"
+                        : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
               </div>
             ) : (
-              <div className="max-h-[340px] overflow-y-auto divide-y divide-white/5">
-                {filteredScores.map((score) => {
-                  const genLabel =
-                    score.generation &&
-                    GENERATION_CONFIG[score.generation as PokemonGeneration]
-                      ? GENERATION_CONFIG[score.generation as PokemonGeneration].label
-                      : null;
-
-                  return (
-                    <div
-                      key={score.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.03] transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide border ${
-                            score.result === "won"
-                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                              : "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                          }`}
-                        >
-                          {score.result === "won" ? "Win" : "Loss"}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-white font-semibold text-sm capitalize truncate">
-                              {score.playerName}
-                            </span>
-                            {score.gameMode === "daily" && (
-                              <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                                Daily
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-400 capitalize">
-                            {score.difficulty}
-                            {genLabel ? ` · ${genLabel}` : ""}
-                            {score.date
-                              ? ` · ${new Date(score.date).toLocaleDateString()}`
-                              : ""}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-5 text-xs sm:text-sm tabular-nums">
-                        <div className="text-right">
-                          <span className="text-slate-400 block text-[10px] uppercase">
-                            Moves
-                          </span>
-                          <span className="text-white font-semibold">{score.moves}</span>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-slate-400 block text-[10px] uppercase">
-                            Matches
-                          </span>
-                          <span className="text-white font-semibold">{score.matches}</span>
-                        </div>
-                        <div className="text-right min-w-[54px]">
-                          <span className="text-slate-400 block text-[10px] uppercase">
-                            Time
-                          </span>
-                          <span className="text-[#e5893f] font-bold">
-                            {formatSecondsToClock(score.timeUsed)}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPokedexFilter("all")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                    pokedexFilter === "all"
+                      ? "bg-white/15 border-white/40 text-white"
+                      : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  All Caught ({pokedexData.totalCaught})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPokedexFilter("shiny")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border flex items-center gap-1 transition-colors ${
+                    pokedexFilter === "shiny"
+                      ? "bg-amber-500/20 border-amber-400 text-amber-200"
+                      : "bg-transparent border-white/10 text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <SparklesIcon size={13} />
+                  <span>Shiny ({pokedexData.totalShiny})</span>
+                </button>
               </div>
             )}
           </div>
+
+          {/* Tab Panel */}
+          {viewTab === "history" ? (
+            <div className="bg-[#100c18] border border-white/10 rounded-lg overflow-hidden">
+              {filteredScores.length === 0 ? (
+                <div className="text-center py-12 px-4">
+                  <p className="text-slate-300 text-sm font-medium">No games recorded yet.</p>
+                  <p className="text-slate-500 text-xs mt-1">
+                    Finish a round to track your wins, losses, and best times.
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[340px] overflow-y-auto divide-y divide-white/5">
+                  {filteredScores.map((score) => {
+                    const genLabel =
+                      score.generation &&
+                      GENERATION_CONFIG[score.generation as PokemonGeneration]
+                        ? GENERATION_CONFIG[score.generation as PokemonGeneration].label
+                        : null;
+
+                    return (
+                      <div
+                        key={score.id}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-white/[0.03] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide border ${
+                              score.result === "won"
+                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                            }`}
+                          >
+                            {score.result === "won" ? "Win" : "Loss"}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-white font-semibold text-sm capitalize truncate">
+                                {score.playerName}
+                              </span>
+                              {score.gameMode === "daily" && (
+                                <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                                  Daily
+                                </span>
+                              )}
+                              {score.stars && (
+                                <span className="flex items-center gap-0.5 text-amber-400">
+                                  {Array.from({ length: score.stars }).map((_, idx) => (
+                                    <StarIcon key={idx} size={12} filled />
+                                  ))}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-400 capitalize">
+                              {score.difficulty}
+                              {genLabel ? ` · ${genLabel}` : ""}
+                              {score.xpEarned ? ` · +${score.xpEarned} XP` : ""}
+                              {score.date
+                                ? ` · ${new Date(score.date).toLocaleDateString()}`
+                                : ""}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-5 text-xs sm:text-sm tabular-nums">
+                          <div className="text-right">
+                            <span className="text-slate-400 block text-[10px] uppercase">
+                              Moves
+                            </span>
+                            <span className="text-white font-semibold">{score.moves}</span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-slate-400 block text-[10px] uppercase">
+                              Matches
+                            </span>
+                            <span className="text-white font-semibold">{score.matches}</span>
+                          </div>
+                          <div className="text-right min-w-[54px]">
+                            <span className="text-slate-400 block text-[10px] uppercase">
+                              Time
+                            </span>
+                            <span className="text-[#e5893f] font-bold">
+                              {formatSecondsToClock(score.timeUsed)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-[#100c18] border border-white/10 rounded-lg p-4 max-h-[360px] overflow-y-auto">
+              {pokedexData.visibleIds.length === 0 ? (
+                <div className="text-center py-10 px-4">
+                  <p className="text-slate-300 text-sm font-medium">
+                    {pokedexFilter === "shiny"
+                      ? "No Shiny Pokémon unlocked yet."
+                      : "No Pokémon caught yet."}
+                  </p>
+                  <p className="text-slate-500 text-xs mt-1">
+                    {pokedexFilter === "shiny"
+                      ? "Win a Daily Challenge to unlock a guaranteed Shiny Pokémon!"
+                      : "Win a round to register matched Pokémon into your Pokédex."}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
+                  {pokedexData.visibleIds.map((id) => {
+                    const entry = pokemonCatalog[id];
+                    const isShiny = pokedexData.shinySet.has(id);
+                    const regularUrl =
+                      entry?.sprite ||
+                      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+                    const shinyUrl =
+                      entry?.shinySprite ||
+                      `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`;
+                    const displayUrl =
+                      pokedexFilter === "shiny" && isShiny ? shinyUrl : regularUrl;
+
+                    return (
+                      <div
+                        key={id}
+                        className={`rounded-lg p-2.5 border text-center relative ${
+                          isShiny
+                            ? "bg-amber-500/10 border-amber-400/35"
+                            : "bg-white/[0.03] border-white/10"
+                        }`}
+                      >
+                        {isShiny && (
+                          <span
+                            title="Shiny Unlocked"
+                            className="absolute top-1.5 right-1.5 text-amber-300"
+                          >
+                            <SparklesIcon size={13} />
+                          </span>
+                        )}
+                        <img
+                          src={displayUrl}
+                          alt={entry?.name || `Pokémon #${id}`}
+                          onError={(e) => {
+                            if (e.currentTarget.src !== regularUrl) {
+                              e.currentTarget.src = regularUrl;
+                            }
+                          }}
+                          className="w-16 h-16 mx-auto object-contain"
+                        />
+                        <p className="text-[10px] text-slate-400 tabular-nums mt-1">
+                          #{String(id).padStart(3, "0")}
+                        </p>
+                        <p className="text-xs text-white font-semibold capitalize truncate">
+                          {entry?.name || `Pokémon ${id}`}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Background>
