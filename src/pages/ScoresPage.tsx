@@ -278,7 +278,7 @@ export const ScoresPage = memo(() => {
                       : "bg-[#100c18] hover:bg-white/5 border-white/10 hover:border-white/30 text-slate-300 hover:text-white"
                   }`}
                 >
-                  {player.displayName} ({player.wins}W - {player.losses}L)
+                  {player.displayName}
                 </button>
               ))}
             </div>
