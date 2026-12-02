@@ -57,6 +57,6 @@ tests/
 ## Roadmap / Upcoming
 
 - [ ] **Shareable Result Card** — visual shareable card export/preview for wins and Daily Challenges.
-- [ ] **Trainer Ranks & Achievement Badges** — tie accumulated XP and milestones into Trainer ranks & unlockable card backs.
+- [ ] **Trainer Ranks (XP Progression) & Achievement Badges** — use accumulated XP to climb Trainer ranks (*Rookie → Ace Trainer → Gym Leader → Elite Four → Champion*) and unlock rewards/card backs.
 - [ ] **Supabase Integration** — cloud profile sync and global Daily Challenge leaderboards.
 
