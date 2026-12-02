@@ -6,6 +6,10 @@ import { formSchema } from "../../constants/formValidator";
 import { useGameStore } from "../../stores/gameStore";
 import { useTrainerStore } from "../../stores/trainerStore";
 import { type GameMode, type IPlayerInfo } from "../../types/gameType";
+import {
+  MAX_DAILY_ATTEMPTS,
+  getDailyAttemptSummary,
+} from "../../utils/gameLogic";
 import { soundManager } from "../../utils/soundUtils";
 import {
   formatDailyShareText,
@@ -78,6 +82,7 @@ export const PlayerForm = memo(() => {
   const watchedProfileKey = (watchedName || "").trim().toLowerCase();
   const watchedProfile = watchedProfileKey ? profiles[watchedProfileKey] : activeProfile;
   const todayDailyAttempt = watchedProfile?.dailyAttempts?.[todayKey] ?? null;
+  const dailyStatus = getDailyAttemptSummary(todayDailyAttempt, MAX_DAILY_ATTEMPTS);
 
   const handleClassicStart = useCallback(
     (data: IPlayerInfo) => {
@@ -275,7 +280,7 @@ export const PlayerForm = memo(() => {
             <SoundSection register={register} isLoading={isLoading} />
 
             {/* Daily Status / Submit Action */}
-            {selectedMode === "daily" && todayDailyAttempt ? (
+            {selectedMode === "daily" && dailyStatus.isLocked && todayDailyAttempt ? (
               <div className="space-y-3">
                 <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-400/30 text-xs text-amber-100 flex items-center justify-between gap-2">
                   <span>
@@ -299,7 +304,13 @@ export const PlayerForm = memo(() => {
                 {selectedMode === "daily" && (
                   <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-400/25 text-xs text-amber-200 flex items-center gap-2">
                     <SparklesIcon size={14} className="flex-shrink-0" />
-                    <span>Win today&apos;s Hard puzzle for 2× XP, streak + Shiny unlock!</span>
+                    <span>
+                      {dailyStatus.attemptsUsed > 0
+                        ? `Last try timed out — ${dailyStatus.replaysRemaining} ${
+                            dailyStatus.replaysRemaining === 1 ? "replay" : "replays"
+                          } left today!`
+                        : "Win today's Hard puzzle for 2× XP, streak + Shiny unlock (3 replays max)."}
+                    </span>
                   </div>
                 )}
                 <button
@@ -311,7 +322,11 @@ export const PlayerForm = memo(() => {
                     }`}
                 >
                   <span>
-                    {selectedMode === "daily" ? "Play Daily Challenge" : "Start Adventure"}
+                    {selectedMode === "daily"
+                      ? dailyStatus.attemptsUsed > 0
+                        ? `Retry Daily (${dailyStatus.replaysRemaining} left)`
+                        : "Play Daily Challenge"
+                      : "Start Adventure"}
                   </span>
                   <img src="/images/pokemon-p2-14.svg" alt="" className="w-6 h-6" />
                 </button>

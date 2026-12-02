@@ -11,9 +11,12 @@ type HomeStep = "boot" | "welcome" | "setup";
 
 export const HomePage = memo(() => {
   const location = useLocation();
-  const replayIntro = Boolean(
-    (location.state as { replayIntro?: boolean } | null)?.replayIntro
-  );
+  const routeState = location.state as {
+    replayIntro?: boolean;
+    returnedToSetup?: boolean;
+  } | null;
+  const replayIntro = Boolean(routeState?.replayIntro);
+  const returnedToSetup = Boolean(routeState?.returnedToSetup);
 
   const hasHydrated = useTrainerStore((state) => state.hasHydrated);
   const hasSeenOnboarding = useTrainerStore((state) => state.hasSeenOnboarding);
@@ -21,6 +24,7 @@ export const HomePage = memo(() => {
 
   const [homeStep, setHomeStep] = useState<HomeStep>(() => {
     if (replayIntro) return "welcome";
+    if (returnedToSetup) return "setup";
     if (!hasPageBooted()) return "boot";
     return hasSeenOnboarding ? "setup" : "welcome";
   });
@@ -38,6 +42,9 @@ export const HomePage = memo(() => {
         markPageBooted();
         window.history.replaceState({ mmStep: "setup" }, "", "/");
         window.history.pushState({ mmStep: "welcome" }, "", "/");
+      } else if (returnedToSetup) {
+        markPageBooted();
+        window.history.replaceState({ mmStep: "setup" }, "", "/");
       } else {
         const currentStep: HomeStep = !hasPageBooted()
           ? "boot"
@@ -61,7 +68,7 @@ export const HomePage = memo(() => {
 
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [replayIntro, hasSeenOnboarding]);
+  }, [replayIntro, returnedToSetup, hasSeenOnboarding]);
 
   const handleBootComplete = useCallback(() => {
     markPageBooted();

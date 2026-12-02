@@ -2,9 +2,13 @@ import type {
   Difficulty,
   GameMode,
   ICard,
+  IDailyChallengeRecord,
   IDailyStreak,
   IPokemon,
 } from "../types/gameType.ts";
+
+export const MAX_DAILY_REPLAYS = 3;
+export const MAX_DAILY_ATTEMPTS = 1 + MAX_DAILY_REPLAYS;
 
 export function normalizePlayerKey(name: string): string {
   return name.trim().toLowerCase();
@@ -241,4 +245,37 @@ export function pickCaughtPokemonRewards(params: {
 
   const shuffledUncaught = shuffleCards(uncaught, rng);
   return shuffledUncaught.slice(0, Math.min(count, shuffledUncaught.length));
+}
+
+export function getDailyAttemptSummary(
+  record: IDailyChallengeRecord | null | undefined,
+  maxAttempts: number = MAX_DAILY_ATTEMPTS
+): {
+  attemptsUsed: number;
+  replaysRemaining: number;
+  isLocked: boolean;
+} {
+  if (!record) {
+    return {
+      attemptsUsed: 0,
+      replaysRemaining: Math.max(0, maxAttempts - 1),
+      isLocked: false,
+    };
+  }
+
+  const attemptsUsed =
+    typeof record.attemptsUsed === "number"
+      ? record.attemptsUsed
+      : record.completed
+        ? maxAttempts
+        : 1;
+
+  const isLocked = record.result === "won" || attemptsUsed >= maxAttempts;
+  const replaysRemaining = isLocked ? 0 : Math.max(0, maxAttempts - attemptsUsed);
+
+  return {
+    attemptsUsed,
+    replaysRemaining,
+    isLocked,
+  };
 }

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DIFFICULTY_SETTINGS } from "../constants/gameConstants";
+import { DIFFICULTY_SETTINGS, MAX_DAILY_ATTEMPTS } from "../constants/gameConstants";
 import {
   type Difficulty,
   type GameMode,
@@ -17,6 +17,7 @@ import {
   calculateWinRewards,
   computeNextDailyStreak,
   createSeededRng,
+  getDailyAttemptSummary,
   normalizePlayerKey,
   pickCaughtPokemonRewards,
   pickDailyShinyUnlock,
@@ -283,15 +284,21 @@ export const useTrainerStore = create<ITrainerStoreState>()(
         };
 
         const nextDailyAttempts = { ...currentProfile.dailyAttempts };
-        if (gameMode === "daily" && !nextDailyAttempts[dateKey]) {
-          nextDailyAttempts[dateKey] = {
-            dateKey,
-            completed: true,
-            result,
-            moves,
-            timeLeft: timeRemaining,
-            playerName: currentProfile.displayName,
-          };
+        if (gameMode === "daily") {
+          const prevSummary = getDailyAttemptSummary(nextDailyAttempts[dateKey]);
+          if (!prevSummary.isLocked) {
+            const nextAttemptsUsed = prevSummary.attemptsUsed + 1;
+            const isFinished = result === "won" || nextAttemptsUsed >= MAX_DAILY_ATTEMPTS;
+            nextDailyAttempts[dateKey] = {
+              dateKey,
+              completed: isFinished,
+              result,
+              moves,
+              timeLeft: timeRemaining,
+              playerName: currentProfile.displayName,
+              attemptsUsed: nextAttemptsUsed,
+            };
+          }
         }
 
         const updatedProfile: ITrainerProfile = {

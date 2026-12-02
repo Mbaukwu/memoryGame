@@ -234,7 +234,7 @@ export const ScoresPage = memo(() => {
             <nav className="flex items-center gap-3 sm:gap-4">
               <button
                 type="button"
-                onClick={() => navigate("/instructions")}
+                onClick={() => navigate("/instructions", { replace: true })}
                 className="px-2.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 active:scale-95 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-all"
               >
                 <BookIcon size={15} />
@@ -242,7 +242,9 @@ export const ScoresPage = memo(() => {
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/")}
+                onClick={() =>
+                  navigate("/", { replace: true, state: { returnedToSetup: true } })
+                }
                 className="px-3 py-1.5 rounded-lg bg-[#D4742a]/15 hover:bg-[#D4742a]/25 border border-[#D4742a]/40 hover:border-[#e5893f] text-[#e5893f] hover:text-orange-200 active:scale-95 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ArrowLeftIcon size={15} />

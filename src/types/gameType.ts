@@ -63,6 +63,7 @@ export interface IDailyChallengeRecord {
   moves: number;
   timeLeft: number;
   playerName: string;
+  attemptsUsed?: number;
 }
 
 export interface IDailyStreak {

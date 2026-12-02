@@ -8,6 +8,7 @@ import {
   computeNextDailyStreak,
   createGameCards,
   createSeededRng,
+  getDailyAttemptSummary,
   normalizePlayerKey,
   parseDateKeyToUtcDays,
   pickCaughtPokemonRewards,
@@ -220,6 +221,47 @@ test("calculateCaughtPokemonCount scales by difficulty and speed", () => {
     calculateCaughtPokemonCount({ difficulty: "hard", timeRemaining: 75, timeLimit: 150 }),
     3
   );
+});
+
+test("getDailyAttemptSummary allows up to 3 replays before locking out", () => {
+  assert.deepEqual(getDailyAttemptSummary(null), {
+    attemptsUsed: 0,
+    replaysRemaining: 3,
+    isLocked: false,
+  });
+
+  const firstFail = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: false,
+    result: "lost",
+    moves: 28,
+    timeLeft: 0,
+    playerName: "Ash",
+    attemptsUsed: 1,
+  });
+  assert.deepEqual(firstFail, { attemptsUsed: 1, replaysRemaining: 3, isLocked: false });
+
+  const fourthFail = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: true,
+    result: "lost",
+    moves: 26,
+    timeLeft: 0,
+    playerName: "Ash",
+    attemptsUsed: 4,
+  });
+  assert.deepEqual(fourthFail, { attemptsUsed: 4, replaysRemaining: 0, isLocked: true });
+
+  const wonFirstTry = getDailyAttemptSummary({
+    dateKey: "2026-12-02",
+    completed: true,
+    result: "won",
+    moves: 22,
+    timeLeft: 45,
+    playerName: "Ash",
+    attemptsUsed: 1,
+  });
+  assert.deepEqual(wonFirstTry, { attemptsUsed: 1, replaysRemaining: 0, isLocked: true });
 });
 
 test("migrateLegacyStorage imports player profiles, scores, preferences, and daily attempt", () => {

@@ -98,7 +98,7 @@ export const GamePage = memo(() => {
                 onClick={() => {
                   resetGame();
                   soundManager.playMenuMusic();
-                  navigate("/");
+                  navigate("/", { replace: true, state: { returnedToSetup: true } });
                 }}
                 className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/15 hover:border-white/30 active:scale-95 border border-white/15 font-semibold text-sm transition-all"
               >

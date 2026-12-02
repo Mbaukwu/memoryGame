@@ -50,7 +50,7 @@ export const GameStats = memo(() => {
   const handleQuit = useCallback(() => {
     resetGame();
     soundManager.playMenuMusic();
-    navigate("/");
+    navigate("/", { replace: true, state: { returnedToSetup: true } });
   }, [resetGame, navigate]);
 
   const handleTogglePause = useCallback(() => {
