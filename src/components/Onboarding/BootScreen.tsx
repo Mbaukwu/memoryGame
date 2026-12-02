@@ -37,16 +37,8 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
   const setMusicEnabled = useTrainerStore((state) => state.setMusicEnabled);
 
   const [assetsReady, setAssetsReady] = useState(false);
-  const [progress, setProgress] = useState(25);
 
-  // Remove the initial HTML splash immediately once React mounts BootScreen
-  useEffect(() => {
-    const htmlSplash = document.getElementById("mm-boot-splash");
-    if (htmlSplash && htmlSplash.parentNode) {
-      htmlSplash.parentNode.removeChild(htmlSplash);
-    }
-  }, []);
-
+  // Preload starter SVG sprites + audio while the initial HTML splash stays on screen
   useEffect(() => {
     let cancelled = false;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,27 +49,42 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
     );
     const timeoutCap = new Promise<void>((resolve) => setTimeout(resolve, 2500));
 
-    const timerStep = setTimeout(() => {
-      if (!cancelled) setProgress(65);
-    }, 150);
-
     void Promise.race([
       Promise.all([preloadImages(), soundManager.preloadSounds(), minDelayPromise]),
       timeoutCap,
     ]).then(() => {
       if (!cancelled) {
-        setProgress(100);
         setAssetsReady(true);
       }
     });
 
     return () => {
       cancelled = true;
-      clearTimeout(timerStep);
     };
   }, []);
 
   const isReady = hasHydrated && assetsReady;
+
+  // Dismiss the single initial HTML loading splash once hydration & asset preloading are complete
+  useEffect(() => {
+    if (!isReady) return;
+    const htmlSplash = document.getElementById("mm-boot-splash");
+    if (!htmlSplash) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      htmlSplash.parentNode?.removeChild(htmlSplash);
+      return;
+    }
+
+    htmlSplash.style.pointerEvents = "none";
+    htmlSplash.style.opacity = "0";
+    const removeTimer = setTimeout(() => {
+      htmlSplash.parentNode?.removeChild(htmlSplash);
+    }, 240);
+
+    return () => clearTimeout(removeTimer);
+  }, [isReady]);
 
   const handleEnter = useCallback(async () => {
     if (!isReady) return;
@@ -103,6 +110,11 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isReady, handleEnter]);
 
+  // Keep only the single HTML splash visible until everything is ready to enter
+  if (!isReady) {
+    return null;
+  }
+
   return (
     <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center p-6 text-center select-none">
       <div className="w-full max-w-md bg-[#181326]/78 backdrop-blur-md border border-purple-400/30 rounded-xl p-8 shadow-[0_18px_50px_rgba(0,0,0,0.55)] flex flex-col items-center gap-5">
@@ -118,61 +130,52 @@ export const BootScreen = memo(({ onComplete }: BootScreenProps) => {
           <h1 className="font-sairaBold text-3xl sm:text-4xl font-bold bg-gradient-to-r from-[#e5893f] via-[#D4742a] to-purple-400 bg-clip-text text-transparent">
             Memory Monsters
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 min-h-[1.25rem]">
-            {isReady ? "Ready — tap to enable sound & enter" : "Loading monsters & audio..."}
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            Match Pokémon pairs before the clock runs out
           </p>
         </div>
 
-        {/* Real preload progress bar */}
-        <div className="w-full max-w-[240px] h-1.5 rounded-full bg-white/10 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[#D4742a] to-[#e5893f] transition-all duration-300"
-            style={{ width: `${isReady ? 100 : progress}%` }}
-          />
-        </div>
-
-        {/* Keep action area mounted with fixed dimensions so the card never grows or jumps */}
         <div className="w-full space-y-3 pt-1">
           <button
             type="button"
-            disabled={!isReady}
             onClick={() => void handleEnter()}
-            className={`w-full py-3 px-6 rounded-lg font-display font-bold text-base text-white border-b-4 shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2 ${
-              isReady
-                ? "bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-[#8f4710] cursor-pointer"
-                : "bg-white/10 border-white/10 text-slate-300 opacity-60 cursor-wait"
-            }`}
+            className="w-full py-3 px-6 rounded-lg font-display font-bold text-base text-white bg-[#D4742a] hover:bg-[#df8036] active:translate-y-[1px] border-b-4 border-[#8f4710] shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <PlayIcon size={17} />
-            <span>{isReady ? "Tap to Enter" : "Loading..."}</span>
+            <span>Tap to Enter</span>
           </button>
 
-          <div className="flex items-center justify-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => setMusicEnabled(!musicEnabled)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                musicEnabled
-                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <MusicIcon size={13} />
-              <span>Music: {musicEnabled ? "On" : "Off"}</span>
-            </button>
+          <div className="pt-2 space-y-2 border-t border-white/10">
+            <p className="text-[11px] text-slate-400">
+              Tap Enter to unlock audio — choose Music or SFX
+            </p>
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMusicEnabled(!musicEnabled)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                  musicEnabled
+                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                <MusicIcon size={13} />
+                <span>Music: {musicEnabled ? "On" : "Off"}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                soundEnabled
-                  ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
-                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
-              <span>SFX: {soundEnabled ? "On" : "Off"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                  soundEnabled
+                    ? "bg-[#D4742a]/15 border-[#e5893f]/50 text-white"
+                    : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {soundEnabled ? <VolumeOnIcon size={13} /> : <VolumeOffIcon size={13} />}
+                <span>SFX: {soundEnabled ? "On" : "Off"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

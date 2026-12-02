@@ -20,11 +20,13 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 1rem;
+        gap: 0.9rem;
         background: linear-gradient(45deg, #231836 0%, #382452 50%, #2c1c42 100%);
         color: #fff;
         font-family: 'Inter', system-ui, -apple-system, sans-serif;
         padding: 1.5rem;
+        opacity: 1;
+        transition: opacity 0.22s ease;
       }
       #mm-boot-splash img {
         width: 84px;
@@ -61,6 +63,9 @@
         to { transform: translateX(130%); }
       }
       @media (prefers-reduced-motion: reduce) {
+        #mm-boot-splash {
+          transition: none;
+        }
         #mm-boot-fill {
           animation: none;
           width: 100%;
@@ -72,6 +77,9 @@
     <div id="mm-boot-splash" aria-label="Loading Memory Monsters">
       <img src="/images/49.svg" alt="" />
       <div id="mm-boot-title">Memory Monsters</div>
+      <div style="font-size: 0.8rem; color: #94a3b8; margin-top: -0.35rem;">
+        Loading monsters &amp; audio...
+      </div>
       <div id="mm-boot-track"><div id="mm-boot-fill"></div></div>
     </div>
     <script>
