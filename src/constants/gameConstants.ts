@@ -42,4 +42,5 @@ export const MAX_POKEMON_ID = 898;
 
 export const SHUFFLE_WARNING_SECONDS = 3;
 export const HARD_SHUFFLE_INTERVAL_SECONDS = 30;
+export const DAILY_CHALLENGE_DIFFICULTY: Difficulty = "easy";
 export { MAX_DAILY_REPLAYS, MAX_DAILY_ATTEMPTS } from "../utils/gameLogic";

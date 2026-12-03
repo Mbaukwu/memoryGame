@@ -120,7 +120,7 @@ export const PlayerForm = memo(() => {
     setMusicEnabled(values.musicEnabled);
     soundManager.playGameMusic();
     configureGame({
-      difficulty: "hard",
+      difficulty: "easy",
       generation: "all",
       gameMode: "daily",
     });
@@ -309,7 +309,7 @@ export const PlayerForm = memo(() => {
                         ? `Last try timed out — ${dailyStatus.replaysRemaining} ${
                             dailyStatus.replaysRemaining === 1 ? "replay" : "replays"
                           } left today!`
-                        : "Win today's Hard puzzle for 2× XP, streak + Shiny unlock (3 replays max)."}
+                        : "Win today's Easy puzzle for 2× XP, streak + Shiny unlock (3 replays max)."}
                     </span>
                   </div>
                 )}

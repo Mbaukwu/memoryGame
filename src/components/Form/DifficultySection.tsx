@@ -70,7 +70,7 @@ export const DifficultySection = ({
         </label>
         {isLocked && (
           <span className="text-[11px] font-medium text-amber-300">
-            Locked to Hard for Daily Challenge
+            Locked to Easy for Daily Challenge
           </span>
         )}
       </div>

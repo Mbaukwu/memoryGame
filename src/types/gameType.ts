@@ -5,6 +5,43 @@ export interface IPokemon {
   shinySprite?: string;
 }
 
+export interface IPokemonDetails {
+  id: number;
+  name: string;
+  types: string[];
+  heightMeters: number;
+  weightKg: number;
+  baseExperience: number | null;
+  captureRate: number | null;
+  abilities: { name: string; isHidden: boolean }[];
+  stats: { key: string; label: string; value: number }[];
+  baseStatTotal: number;
+  cryUrl: string | null;
+  genus: string;
+  flavorText: string;
+  flavorEntries: { version: string; text: string }[];
+  generationName: string;
+  habitat: string | null;
+  eggGroups: string[];
+  evolutionChain: { id: number; name: string; sprite: string }[];
+  isLegendary: boolean;
+  isMythical: boolean;
+  sprites: {
+    official: { normal: string; shiny: string };
+    home: { normal: string | null; shiny: string | null };
+    animated: { normal: string | null; shiny: string | null };
+    dreamWorld: { normal: string | null };
+    pixel: {
+      normal: string | null;
+      back: string | null;
+      shiny: string | null;
+      shinyBack: string | null;
+      female: string | null;
+      shinyFemale: string | null;
+    };
+  };
+}
+
 export type Difficulty = "easy" | "medium" | "hard";
 
 export type PokemonGeneration = "gen1" | "gen2" | "gen3" | "all";

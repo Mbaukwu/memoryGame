@@ -116,7 +116,7 @@ export const GameStats = memo(() => {
               {gameMode === "daily" ? (
                 <>
                   <CalendarIcon size={14} />
-                  <span>Daily (Hard)</span>
+                  <span>Daily (Easy)</span>
                 </>
               ) : (
                 <span>

@@ -1,5 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  PokemonDetailModal,
+  type SelectedPokedexPokemon,
+} from "../components/Pokedex/PokemonDetailModal";
 import Background from "../components/UI/Background";
 import {
   ArrowLeftIcon,
@@ -48,6 +52,8 @@ export const ScoresPage = memo(() => {
   const [viewTab, setViewTab] = useState<ScoreViewTab>("history");
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>("all");
   const [pokedexFilter, setPokedexFilter] = useState<PokedexFilter>("all");
+  const [selectedPokedexEntry, setSelectedPokedexEntry] =
+    useState<SelectedPokedexPokemon | null>(null);
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [selectedPlayerKey, setSelectedPlayerKey] = useState<string>(() => {
     if (activePlayerKey && profiles[activePlayerKey]) {
@@ -571,6 +577,7 @@ export const ScoresPage = memo(() => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
                   {pokedexData.visibleIds.map((id) => {
                     const entry = pokemonCatalog[id];
+                    const name = entry?.name || `Pokémon #${id}`;
                     const isShiny = pokedexData.shinySet.has(id);
                     const regularUrl =
                       entry?.sprite ||
@@ -578,43 +585,54 @@ export const ScoresPage = memo(() => {
                     const shinyUrl =
                       entry?.shinySprite ||
                       `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`;
-                    const displayUrl =
-                      pokedexFilter === "shiny" && isShiny ? shinyUrl : regularUrl;
+                    const displayUrl = isShiny ? shinyUrl : regularUrl;
 
                     return (
-                      <div
+                      <button
                         key={id}
-                        className={`rounded-lg p-2.5 border text-center relative ${
+                        type="button"
+                        onClick={() =>
+                          setSelectedPokedexEntry({
+                            id,
+                            name,
+                            sprite: regularUrl,
+                            shinySprite: shinyUrl,
+                            isShinyUnlocked: isShiny,
+                          })
+                        }
+                        title={`Inspect #${String(id).padStart(3, "0")} ${name}`}
+                        className={`group rounded-lg p-2.5 border text-center relative transition-all hover:-translate-y-0.5 active:scale-[0.97] ${
                           isShiny
-                            ? "bg-amber-500/10 border-amber-400/35"
-                            : "bg-white/[0.03] border-white/10"
+                            ? "bg-amber-500/10 hover:bg-amber-500/20 border-amber-400/35 hover:border-amber-300"
+                            : "bg-white/[0.03] hover:bg-white/[0.08] border-white/10 hover:border-purple-400/45"
                         }`}
                       >
                         {isShiny && (
                           <span
                             title="Shiny Unlocked"
-                            className="absolute top-1.5 right-1.5 text-amber-300"
+                            className="absolute top-1.5 right-1.5 flex items-center gap-0.5 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300"
                           >
-                            <SparklesIcon size={13} />
+                            <SparklesIcon size={10} />
+                            <span>Shiny</span>
                           </span>
                         )}
                         <img
                           src={displayUrl}
-                          alt={entry?.name || `Pokémon #${id}`}
+                          alt={name}
                           onError={(e) => {
                             if (e.currentTarget.src !== regularUrl) {
                               e.currentTarget.src = regularUrl;
                             }
                           }}
-                          className="w-16 h-16 mx-auto object-contain"
+                          className="w-16 h-16 mx-auto object-contain group-hover:scale-105 transition-transform"
                         />
                         <p className="text-[10px] text-slate-400 tabular-nums mt-1">
                           #{String(id).padStart(3, "0")}
                         </p>
                         <p className="text-xs text-white font-semibold capitalize truncate">
-                          {entry?.name || `Pokémon ${id}`}
+                          {name}
                         </p>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -623,6 +641,11 @@ export const ScoresPage = memo(() => {
           )}
         </div>
       </div>
+
+      <PokemonDetailModal
+        pokemon={selectedPokedexEntry}
+        onClose={() => setSelectedPokedexEntry(null)}
+      />
     </Background>
   );
 });
