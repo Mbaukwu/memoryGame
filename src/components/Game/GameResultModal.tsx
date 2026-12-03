@@ -2,7 +2,7 @@ import { memo, useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import winIcon from "../../assets/images/2.svg";
 import lostIcon from "../../assets/images/lostIcon2.svg";
-import { GENERATION_CONFIG } from "../../constants/gameConstants";
+import { DIFFICULTY_SETTINGS, GENERATION_CONFIG } from "../../constants/gameConstants";
 import { useGameStore } from "../../stores/gameStore";
 import { useTrainerStore } from "../../stores/trainerStore";
 import {
@@ -15,6 +15,10 @@ import {
   getTodayDateKey,
 } from "../../utils/gameUtils";
 import { soundManager } from "../../utils/soundUtils";
+import {
+  PokemonDetailModal,
+  type SelectedPokedexPokemon,
+} from "../Pokedex/PokemonDetailModal";
 import {
   CheckIcon,
   FlameIcon,
@@ -104,6 +108,8 @@ export const GameResultModal = memo(() => {
 
   const navigate = useNavigate();
   const [copiedShare, setCopiedShare] = useState(false);
+  const [selectedPokemon, setSelectedPokemon] =
+    useState<SelectedPokedexPokemon | null>(null);
 
   const hasGameEnded = gameStatus === "won" || gameStatus === "lost";
   const isWin = gameStatus === "won";
@@ -182,6 +188,11 @@ export const GameResultModal = memo(() => {
     gameMode === "daily" && !isWin && dailySummary.isLocked
       ? "All 3 daily replays used — a fresh Daily board drops tomorrow."
       : outcomeCopy.subtitle;
+
+  const totalPairs = DIFFICULTY_SETTINGS[difficulty].pairs;
+  const remainingPairs = Math.max(0, totalPairs - matches);
+  const progressPercent =
+    totalPairs > 0 ? Math.min(100, Math.round((matches / totalPairs) * 100)) : 0;
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 sm:p-6">
@@ -303,14 +314,29 @@ export const GameResultModal = memo(() => {
                 {lastRewards.newlyCaughtIds.map((id) => {
                   const mon = pokemonCatalog[id];
                   if (!mon) return null;
+                  const isMonShiny = Boolean(
+                    activeProfile?.pokedex.shinyIds.includes(id) ||
+                      lastRewards.shinyUnlockedId === id
+                  );
                   return (
-                    <div
+                    <button
                       key={id}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 capitalize"
+                      type="button"
+                      onClick={() =>
+                        setSelectedPokemon({
+                          id,
+                          name: mon.name,
+                          sprite: mon.sprite,
+                          shinySprite: mon.shinySprite,
+                          isShinyUnlocked: isMonShiny,
+                        })
+                      }
+                      title={`Inspect ${mon.name} in Pokédex`}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 hover:border-purple-400/50 active:scale-95 text-xs text-slate-200 hover:text-white capitalize transition-all"
                     >
                       <img src={mon.sprite} alt={mon.name} className="w-5 h-5 object-contain" />
                       <span>{mon.name}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -320,7 +346,7 @@ export const GameResultModal = memo(() => {
               <div className="pt-3 border-t border-white/10 text-xs text-amber-200 flex items-center gap-2.5">
                 <SparklesIcon size={14} className="text-amber-300 flex-shrink-0" />
                 <span>
-                  Daily Challenge unlocked on Home — 40 cards for 2× XP &amp; a guaranteed Shiny!
+                  Daily Challenge unlocked on Home — 24 cards for 2× XP &amp; a guaranteed Shiny!
                 </span>
               </div>
             )}
@@ -338,7 +364,20 @@ export const GameResultModal = memo(() => {
             )}
 
             {shinyPokemon && (
-              <div className="flex items-center gap-3.5 pt-3 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedPokemon({
+                    id: shinyPokemon.id,
+                    name: shinyPokemon.name,
+                    sprite: shinyPokemon.sprite,
+                    shinySprite: shinyPokemon.shinySprite,
+                    isShinyUnlocked: true,
+                  })
+                }
+                title={`Compare Normal vs Shiny ${shinyPokemon.name}`}
+                className="w-full text-left flex items-center gap-3.5 pt-3 border-t border-white/10 hover:bg-amber-500/[0.06] rounded-lg px-2 py-1.5 -mx-2 transition-all active:scale-[0.99]"
+              >
                 <div className="w-12 h-12 rounded-lg bg-amber-500/10 border border-amber-400/35 p-1 flex items-center justify-center flex-shrink-0">
                   <img
                     src={shinyPokemon.shinySprite || shinyPokemon.sprite}
@@ -351,15 +390,71 @@ export const GameResultModal = memo(() => {
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-amber-300 text-xs font-bold uppercase tracking-wide">
                     <SparklesIcon size={14} />
                     <span>Daily Shiny Unlocked</span>
                   </div>
                   <p className="text-white text-sm font-semibold capitalize truncate mt-0.5">
-                    #{String(shinyPokemon.id).padStart(3, "0")} {shinyPokemon.name}
+                    #{String(shinyPokemon.id).padStart(3, "0")} {shinyPokemon.name} · Tap to compare
                   </p>
                 </div>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Loss / Try Again Progress Panel */}
+        {!isWin && (
+          <div className="bg-[#100c18] border border-rose-400/25 rounded-xl p-4 space-y-3.5">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-semibold">Board Progress</span>
+                <span className="text-rose-300 font-display font-bold tabular-nums">
+                  {matches}/{totalPairs} pairs ({progressPercent}%)
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-rose-500 via-[#D4742a] to-amber-400 transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            {gameMode === "daily" ? (
+              <div className="pt-3 border-t border-white/10 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-300 font-medium">
+                    Daily Attempts ({dailySummary.attemptsUsed}/{MAX_DAILY_ATTEMPTS})
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {Array.from({ length: MAX_DAILY_ATTEMPTS }).map((_, idx) => {
+                      const isUsed = idx < dailySummary.attemptsUsed;
+                      return (
+                        <span
+                          key={idx}
+                          className={`w-2.5 h-2.5 rounded-full border ${
+                            isUsed
+                              ? "bg-rose-500 border-rose-400"
+                              : "bg-amber-400/20 border-amber-400/60"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {canRetryDaily
+                    ? `${remainingPairs} ${remainingPairs === 1 ? "pair" : "pairs"} left! The Daily board stays identical — jump right back in.`
+                    : "All 3 daily replays used — check back tomorrow for a fresh puzzle."}
+                </p>
+              </div>
+            ) : (
+              <div className="pt-3 border-t border-white/10 text-xs text-slate-300 leading-relaxed">
+                {remainingPairs <= 3
+                  ? `Only ${remainingPairs} ${remainingPairs === 1 ? "pair" : "pairs"} left — you nearly had them! Take another shot.`
+                  : "Tip: lock in early matches fast so mid-game shuffles leave fewer cards on the board."}
               </div>
             )}
           </div>
@@ -372,7 +467,7 @@ export const GameResultModal = memo(() => {
               <button
                 type="button"
                 onClick={handleRestart}
-                className="flex-1 py-3 px-5 bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-lg border-b-2 border-[#924a13] shadow-md transition-all text-sm"
+                className="flex-1 py-3 px-5 bg-gradient-to-r from-[#D4742a] via-[#e5893f] to-[#D4742a] hover:from-[#e07d32] hover:via-[#f09750] hover:to-[#e07d32] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-xl border-b-4 border-[#924a13] ring-1 ring-inset ring-white/20 shadow-[0_8px_22px_-6px_rgba(212,116,42,0.6)] transition-all text-sm"
               >
                 Retry Daily ({dailySummary.replaysRemaining} left)
               </button>
@@ -380,7 +475,7 @@ export const GameResultModal = memo(() => {
               <button
                 type="button"
                 onClick={handleShareDaily}
-                className="flex-1 py-3 px-5 bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-lg border-b-2 border-[#924a13] shadow-md transition-all flex items-center justify-center gap-2 text-sm"
+                className="flex-1 py-3 px-5 bg-gradient-to-r from-[#D4742a] via-[#e5893f] to-[#D4742a] hover:from-[#e07d32] hover:via-[#f09750] hover:to-[#e07d32] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-xl border-b-4 border-[#924a13] ring-1 ring-inset ring-white/20 shadow-[0_8px_22px_-6px_rgba(212,116,42,0.6)] transition-all flex items-center justify-center gap-2 text-sm"
               >
                 {copiedShare ? <CheckIcon size={16} /> : <ShareIcon size={16} />}
                 <span>{copiedShare ? "Copied Result" : "Share Daily Result"}</span>
@@ -389,9 +484,9 @@ export const GameResultModal = memo(() => {
               <button
                 type="button"
                 onClick={handleRestart}
-                className="flex-1 py-3 px-5 bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-lg border-b-2 border-[#924a13] shadow-md transition-all text-sm"
+                className="flex-1 py-3 px-5 bg-gradient-to-r from-[#D4742a] via-[#e5893f] to-[#D4742a] hover:from-[#e07d32] hover:via-[#f09750] hover:to-[#e07d32] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 text-white font-semibold rounded-xl border-b-4 border-[#924a13] ring-1 ring-inset ring-white/20 shadow-[0_8px_22px_-6px_rgba(212,116,42,0.6)] transition-all text-sm"
               >
-                Play Again
+                {isWin ? "Play Again" : "Try Again"}
               </button>
             )}
             <button
@@ -413,6 +508,11 @@ export const GameResultModal = memo(() => {
           </button>
         </div>
       </div>
+
+      <PokemonDetailModal
+        pokemon={selectedPokemon}
+        onClose={() => setSelectedPokemon(null)}
+      />
     </div>
   );
 });

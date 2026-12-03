@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  DAILY_CHALLENGE_DIFFICULTY,
   DIFFICULTY_SETTINGS,
   GENERATION_CONFIG,
   HARD_SHUFFLE_INTERVAL_SECONDS,
@@ -84,7 +85,7 @@ export const useGameStore = create<IGameState>((set, get) => ({
   configureGame: ({ difficulty, generation, gameMode }) => {
     clearAllPendingTimers();
     const isDaily = gameMode === "daily";
-    const effectiveDifficulty = isDaily ? "hard" : difficulty;
+    const effectiveDifficulty = isDaily ? DAILY_CHALLENGE_DIFFICULTY : difficulty;
     const effectiveGeneration = isDaily ? "all" : generation;
     const { timeLimit } = DIFFICULTY_SETTINGS[effectiveDifficulty];
 

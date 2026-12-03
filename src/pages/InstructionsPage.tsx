@@ -120,7 +120,7 @@ export const InstructionsPage = memo(() => {
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
                   Every player faces the exact same{" "}
-                  <strong className="text-white">Hard (40-card · All Gens)</strong> puzzle
+                  <strong className="text-white">Easy (24-card · All Gens)</strong> puzzle
                   each day. You get your first run plus up to{" "}
                   <strong className="text-amber-300">3 replays</strong> if you run out of
                   time. Win today&apos;s board to earn{" "}

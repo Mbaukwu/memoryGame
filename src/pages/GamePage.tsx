@@ -5,7 +5,13 @@ import { GameCard } from "../components/Game/GameCard";
 import { GameResultModal } from "../components/Game/GameResultModal";
 import { GameStats } from "../components/Game/GameStats";
 import Background from "../components/UI/Background";
-import { AlertIcon, ShuffleIcon, TimerIcon } from "../components/UI/Icons";
+import {
+  AlertIcon,
+  ArrowLeftIcon,
+  PlayIcon,
+  ShuffleIcon,
+  TimerIcon,
+} from "../components/UI/Icons";
 import { useGameStore } from "../stores/gameStore";
 import { useTrainerStore } from "../stores/trainerStore";
 import { soundManager } from "../utils/soundUtils";
@@ -78,32 +84,67 @@ export const GamePage = memo(() => {
   if (error) {
     return (
       <Background>
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-[#161221]/95 border border-rose-500/40 rounded-xl p-6 text-center text-white shadow-2xl">
-            <div className="w-12 h-12 rounded-lg bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 mx-auto mb-3">
-              <AlertIcon size={24} />
+        <div className="min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
+          <div className="max-w-md w-full bg-[#181326]/90 backdrop-blur-md border-2 border-rose-400/35 rounded-2xl overflow-hidden text-white shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
+            {/* Top Status Header */}
+            <div className="px-6 py-4 bg-[#120e1e]/90 border-b border-white/10 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-rose-400 flex-shrink-0">
+                <AlertIcon size={20} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">
+                  Connection Issue
+                </p>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-tight">
+                  Could Not Catch Pokémon
+                </h2>
+              </div>
             </div>
-            <h2 className="font-display text-xl font-bold mb-2">Could Not Catch Pokémon</h2>
-            <p className="text-slate-400 text-sm mb-5">{error}</p>
-            <div className="flex gap-3 justify-center">
-              <button
-                type="button"
-                onClick={() => void startGame()}
-                className="px-5 py-2.5 rounded-lg bg-[#D4742a] hover:bg-[#e5893f] hover:-translate-y-0.5 active:translate-y-0.5 border-b-2 border-[#8f4710] font-semibold text-sm transition-all"
-              >
-                Try Again
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  resetGame();
-                  soundManager.playMenuMusic();
-                  navigate("/", { replace: true, state: { returnedToSetup: true } });
-                }}
-                className="px-5 py-2.5 rounded-lg bg-white/5 hover:bg-white/15 hover:border-white/30 active:scale-95 border border-white/15 font-semibold text-sm transition-all"
-              >
-                Main Menu
-              </button>
+
+            {/* Card Body */}
+            <div className="p-6 sm:p-7 space-y-5 text-center">
+              <div className="relative w-20 h-20 mx-auto rounded-2xl bg-[#100c18] border border-white/10 p-3 flex items-center justify-center shadow-inner">
+                <img
+                  src="/images/49.svg"
+                  alt=""
+                  className="w-full h-full object-contain opacity-75 grayscale-[25%]"
+                />
+                <span className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-500 border-2 border-[#181326] flex items-center justify-center text-white text-xs font-bold shadow">
+                  !
+                </span>
+              </div>
+
+              <div className="bg-[#100c18] border border-rose-400/20 rounded-xl p-4 space-y-1.5">
+                <p className="text-rose-200 text-sm font-medium leading-relaxed">
+                  {error}
+                </p>
+                <p className="text-slate-400 text-xs leading-relaxed">
+                  Check your internet connection so PokéAPI can deal a fresh board of wild Pokémon.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void startGame()}
+                  className="group relative overflow-hidden flex-1 py-3 px-5 rounded-xl font-display font-bold text-sm sm:text-base text-white bg-gradient-to-r from-[#D4742a] via-[#e5893f] to-[#D4742a] hover:from-[#e07d32] hover:via-[#f09750] hover:to-[#e07d32] border-b-4 border-[#8f4710] ring-1 ring-inset ring-white/20 shadow-[0_8px_22px_-6px_rgba(212,116,42,0.65)] hover:-translate-y-0.5 active:translate-y-0.5 active:brightness-95 transition-all flex items-center justify-center gap-2"
+                >
+                  <PlayIcon size={16} />
+                  <span>Try Again</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetGame();
+                    soundManager.playMenuMusic();
+                    navigate("/", { replace: true, state: { returnedToSetup: true } });
+                  }}
+                  className="flex-1 py-3 px-5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/15 hover:border-white/30 text-slate-200 hover:text-white active:scale-[0.98] font-semibold text-sm transition-all flex items-center justify-center gap-2"
+                >
+                  <ArrowLeftIcon size={16} />
+                  <span>Main Menu</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

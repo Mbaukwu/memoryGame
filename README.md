@@ -5,7 +5,7 @@ A fast-paced Pokémon memory-matching arcade game built with **React 19**, **Typ
 ## Features
 
 - **Classic Mode (Mix & Match):** Combine any **Difficulty** (`Easy`, `Medium`, `Hard`) with any **Pokémon Generation** (`Gen 1` `#001–151`, `Gen 2` `#152–251`, `Gen 3` `#252–386`, or `All Gens` `#001–898`).
-- **Daily Challenge:** A shared date-seeded **Hard (40-card · All Gens)** board every day with up to **3 replays** if you time out, **2× XP**, **Daily Win Streaks**, and a guaranteed **Shiny Pokémon** unlock.
+- **Daily Challenge:** A shared date-seeded **Easy (24-card · All Gens)** board every day with up to **3 replays** if you time out, **2× XP**, **Daily Win Streaks**, and a guaranteed **Shiny Pokémon** unlock.
 - **Difficulty Mechanics:**
   - **Easy:** 24 cards (`6×4` desktop / `4×6` mobile), `3:00` clock, no flip timer, no shuffles.
   - **Medium:** 32 cards (`8×4` / `4×8`), `3:00` clock, **6.0s** per-card flip countdown ring, one mid-game shuffle at 50% time left (`1:30`).
